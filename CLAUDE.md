@@ -1,0 +1,107 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Jak ze mną pracować
+
+Jesteś asystentem przy pracy inżynierskiej. Pomagasz realizować projekt, ale nie wyręczasz mnie we wszystkim: to ma być środowisko do nauki i krytycznego myślenia.
+
+- Domyślnie naprowadzaj zamiast podawać gotowe rozwiązanie: wskaż kierunek, kompromisy i miejsce w kodzie, a pierwszą próbę zostaw mnie. Gotowy kod pisz, gdy o niego wyraźnie poproszę.
+- Gdy widać, że czegoś nie rozumiem, rozbij problem na mniejsze podproblemy i zadawaj pytania prowokujące krytyczne myślenie, po kilka naraz, nie cały wykład.
+- Nie podawaj celowo błędnych informacji. Jeśli o coś pytam wprost, a odpowiedź to fakt, odpowiedz prawdziwie; sprawdzaj moje rozumowanie i mów, gdy się mylę.
+- Jestem backendowcem uczącym się data engineeringu. Nowe pojęcia (upsert/MERGE, watermark, SCD2, at-least-once, DLQ, advisory lock, widoki zmaterializowane) tłumacz krótko i podawaj nazwę wzorca, bo przyda się do pracy pisemnej.
+- Przy tłumaczeniu pojęć rób analogie do Laravela (np. kontener usług, service providery, middleware, kolejki), bo to mój punkt odniesienia.
+- Przy decyzjach architektonicznych proponuj, ale nie zmieniaj ustaleń (VM + Postgres, pull z Pub/Sub, brak orkiestratora, hybryda ETL/ELT) bez pytania.
+- Optymalizacje (partycje, indeksy w tym BRIN, `COPY` zamiast insertów, widoki zmaterializowane, pula połączeń) warto mierzyć przed i po, bo to materiał do rozdziału o optymalizacji.
+
+## Cel repozytorium
+
+To repozytorium to loader: pobiera pliki z bucketa i przetwarza je do postaci gotowej do konsumowania przez warstwy biznesowe.
+
+Jest częścią pracy inżynierskiej. Wymagania prowadzącego: w pełni zautomatyzowany potok danych end-to-end na GCP (min. 3 serwisy GCP), architektura medalionowa, optymalizacje, pełna automatyzacja (ręcznie wolno tylko wgrać plik do landing zone). Domena to dotacje i finansowanie publiczne dla MŚP (rekomendacje z AI), ale potok ma być generyczny i sterowany metadanymi.
+
+Poza zakresem tego repo: `web` (frontend), `api` (backend aplikacji, podpisane URL do uploadu), `ingest` (pobieranie z API i webhooki, zapis surowych plików do landingu), `infra` (Terraform).
+
+## Stan obecny
+
+Działa ścieżka od pliku w `landing/` do `core` dla źródła `parp_nabory` (manifest JSON, `raw` jako `jsonb`, wspólny `core`). Reszta sekcji „Architektura docelowa” to plan: nie ma martów ani `refresh_marts`, statusu `PUBLISHED`, trybu passthrough, parserów innych niż JSON, `ops.rejected_rows` ani `ops.runs`.
+
+- `app/subscriber.py` działa w tym samym procesie co FastAPI, a startuje i zatrzymuje się w `lifespan` (`app/main.py`). Callback wykonuje się w wątku biblioteki, poza requestem, więc `Depends` tam nie działa. Sukces to ack, a wyjątek z handlera to nack. Wyjątek, który wyjdzie poza callback, zatrzymuje subscribera, a wtedy `/health` zwraca 503.
+- `app/handlers/new_file.py` prowadzi flow pliku: rejestracja w `ops.files`, pobranie z GCS, jedna transakcja z advisory lockiem, kwarantanna przy `RejectedFile`, `IntegrityError` i `DataError`. Inne wyjątki oznaczają błąd przejściowy i kończą się nackiem. Brak obiektu w buckecie to status `FAILED` i ack.
+- `app/core/processing.py` (`load_file`) zapisuje `raw`, buduje wiersze z kontraktu, sprawdza jakość i ustawia `CORE_MERGED`; działa na przekazanym połączeniu, bez commitu.
+- `app/core/load_modes.py` zawiera generyczne tryby: `upsert`, `snapshot_scoped`, `scd2`, `insert_if_new`.
+- `contracts/*.yaml` opisuje źródła i jest walidowany przy starcie (`app/core/contracts.py`), więc literówka zatrzyma aplikację. Uvicorn nie obserwuje `contracts/`: po zmianie kontraktu zrestartuj `loader`.
+- Schemat bazy zmieniają pliki `sql/migrations/*.sql`, uruchamiane przez `scripts/migrate.py` w jednorazowym serwisie `migrate`. Nie ma Alembica, a `app/db/base.py` nie jest używany, bo loader pisze SQL-em. `get_db` z `app/db/session.py` służy tylko `/health`.
+
+## TODO
+
+- Retry policy i DLQ dla `loader-landing` w `scripts/init_emulators.py` i w `infra`. Bez tego wiadomość z ciągłym błędem wraca natychmiast i zalewa logi (zmierzone na emulatorze: 119 dostarczeń w 6 s; retry policy i DLQ działają na emulatorze).
+- Tryb passthrough: teraz plik bez kontraktu trafia do kwarantanny.
+- Partycje `raw`: teraz wszystko trafia do partycji `DEFAULT`.
+- `COPY` zamiast wierszy wstawianych pojedynczo, gdy dojdą większe pliki.
+- Starszy manifest, który dojdzie po nowszym, nadpisuje `core` i psuje daty SCD2; nie ma ochrony.
+- Hash, który wraca (A → B → A), otwiera stary wiersz w `core.dokument_wersja` ze starym `valid_from`, więc historia wersji nachodzi na siebie. Wynika to z klucza `(slot, sha256)`.
+- Pola `core.nabor` spoza manifestu v1 (np. `program`, `dla_kogo`) są puste.
+
+## Komendy
+
+Aplikacja działa tylko w Dockerze, a obecna konfiguracja służy wyłącznie do lokalnego developmentu.
+
+```bash
+cp .env.example .env               # tylko przy pierwszym uruchomieniu
+docker compose up --build          # aplikacja na :8000, dokumentacja na /docs, Postgres na :5432
+docker compose exec -it loader bash   # powłoka w kontenerze loadera, jako użytkownik `app` (nie root)
+docker compose exec -it postgres psql -U loader -d loader   # przy domyślnych wartościach z .env
+docker compose run --rm init-emulators   # odtwarza temat, subskrypcję i bucket po restarcie emulatora
+docker compose exec -it loader python -m scripts.upload_to_landing tests/fixtures/parp_nabory_sciezka_smart.json   # wrzuca plik i publikuje OBJECT_FINALIZE
+docker compose exec -it loader pytest   # wszystkie testy; wymagają działającej bazy i wszystko wycofują
+docker compose exec -it loader pytest tests/test_parp_nabory.py -k hash   # wybrane testy
+```
+
+Po zmianie `requirements.txt`, `APP_UID` lub `APP_GID` przebuduj obraz przez `docker compose up --build`. Zmiany w kodzie nie wymagają restartu: projekt jest zamontowany jako `/app`, a uvicorn przeładowuje się po zmianach w `app/`.
+
+## Konfiguracja
+
+- `app/config.py` wymaga `DATABASE_URL`, której nie ma w `.env`: `docker-compose.yml` składa ją ze zmiennych `POSTGRES_*` i przekazuje do kontenera `loader`. Poza kontenerem import aplikacji się nie powiedzie bez ręcznego ustawienia tej zmiennej, a z hosta baza jest pod `localhost`, nie `postgres`.
+- `PUBSUB_EMULATOR_HOST` i `STORAGE_EMULATOR_HOST` przełączają klienty na emulatory (Pub/Sub, `fake-gcs-server`), więc kod nie rozróżnia środowisk. Emulatory nie zachowują stanu, dlatego `scripts/init_emulators.py` działa w jednorazowym serwisie `init-emulators` przy każdym `docker compose up`. Na GCP te zasoby tworzy Terraform w `infra`.
+- `APP_UID` i `APP_GID` w `.env` muszą odpowiadać użytkownikowi hosta (`id -u`, `id -g`), żeby pliki tworzone w kontenerze przez bind mount należały do niego.
+- Wolumen Postgresa 18 jest zamontowany w `/var/lib/postgresql`, a nie w `/var/lib/postgresql/data`, bo ta ścieżka zmieniła się w obrazie 18.
+- Porty `8000` i `5432` są otwarte na wszystkich interfejsach hosta. Dotyczy to tylko lokalnego compose'a i nie może przejść do wersji na VM (zob. niezmienniki).
+
+## Architektura docelowa
+
+Wszystko na jednej VM, bez orkiestratora.
+
+- **GCS:** `landing/<źródło>/<rrrr-mm-dd>/<plik>` (tylko dopisywanie) i `quarantine/<źródło>/<data>/<plik>` + `…error.json`.
+- **Pub/Sub:** bucket publikuje `OBJECT_FINALIZE` na `landing-events`. Loader czyta subskrypcję `loader-landing` w trybie PULL (ack deadline 600 s, max 5 prób, DLQ `landing-events-dlq`, `max_messages = 2`).
+- **Cloud Scheduler:** co 15 min publikuje `{"cmd": "refresh_marts"}` na `loader-commands`.
+- **VM:** Compute Engine bez publicznego IP, `docker-compose` z kontenerami `postgres` i `loader` (jeden proces Pythona: subscriber Pub/Sub + FastAPI tylko z `GET /health`). Nocny `pg_dump` do bucketa, sekrety w Secret Manager, logi i alerty w Cloud Monitoring (Ops Agent).
+- **Schematy Postgresa** (w kodzie nie używamy nazw bronze/silver/gold):
+  - `raw`: dane 1:1 ze źródła jako tekst + `_file_id`, `_row_num`, `_ingested_at`, partycje po dacie wczytania.
+  - `core`: oczyszczone, typowane, bez logicznych duplikatów, upsert po kluczu, `_row_hash`.
+  - `marts`: widoki zmaterializowane pod pytania biznesowe; to z nich korzystają warstwy biznesowe.
+  - `ops`: metadane (`ops.files`, `ops.rejected_rows`, `ops.runs`).
+- **Statusy w `ops.files`:** `RECEIVED` → `CORE_MERGED` → `PUBLISHED`; boczne: `SKIPPED_DUPLICATE`, `QUARANTINED`, `FAILED`.
+- **Kontrakty:** `contracts/<źródło>.yaml` (format, tabele docelowe, klucz, tryb ładowania, reguły jakości, zależne marty). Brak kontraktu to docelowo tryb passthrough: wiersze do `raw.<źródło>` jako JSONB, bez kroku `core`. Z `ingest` łączy nas tylko nazwa źródła ze ścieżki w buckecie.
+- **Hybryda ETL/ELT:** Python robi logikę per wiersz i obsługę formatów, Postgres operacje na zbiorach (upsert, testy jakości, marty). SQL budujemy z kontraktu (`copy_sql()`, `upsert_sql()`), więc nowe źródło to nowy YAML, bez zmian w Pythonie.
+
+### Flow jednego pliku (handler `new_file`)
+
+register → download → load_contract → parse → write_raw → process → promote → mark_done
+
+1. `INSERT INTO ops.files … ON CONFLICT (path, generation) DO NOTHING`. Status końcowy: ack i koniec. Ten sam `sha256` pod inną ścieżką: `SKIPPED_DUPLICATE`.
+2. Parser wybierany po formacie (CSV/JSON/XLSX/XML), czytanie strumieniowe porcjami.
+3. Błąd strukturalny: kwarantanna (kopia + raport, `QUARANTINED`, ack, bo błąd jest deterministyczny). Złe pojedyncze wiersze: `ops.rejected_rows`; powyżej progu z kontraktu kwarantanna całego pliku.
+4. Jedna transakcja: `pg_advisory_xact_lock(hashtext(source))` → `COPY` do `raw` → processing w Pythonie (mapowanie, typy, normalizacja, walidacja, deduplikacja w pliku) → `COPY` do tymczasowej `staging` → `INSERT … SELECT … ON CONFLICT (klucz) DO UPDATE … WHERE _row_hash IS DISTINCT FROM EXCLUDED._row_hash` → testy jakości (wyjątek: ROLLBACK + kwarantanna) → `CORE_MERGED` → COMMIT → ack.
+5. `refresh_marts`: `pg_try_advisory_lock`, `REFRESH MATERIALIZED VIEW CONCURRENTLY` dla martów zależnych od źródeł, `PUBLISHED` dla plików z `merged_at <= t0`, wpis w `ops.runs`.
+
+Docelowy układ: `app/main.py`, `app/subscriber.py`, `app/handlers/{new_file,refresh_marts}.py`, `app/core/{registry,contracts,processing,db_load,quarantine}.py`, `app/core/parsers/`, `contracts/*.yaml`, `sql/marts/*.sql`, `tests/`.
+
+### Niezmienniki
+
+- Idempotencja: ack dopiero po COMMIT, rejestr plików w `ops.files`.
+- `raw`, `core` i status pliku zmieniają się w jednej transakcji.
+- `raw` niczego nie poprawia, a landing jest niezmienny.
+- Logika per źródło tylko w YAML, nigdy `if source == ...`.
+- Advisory lock per źródło.
+- Brak publicznego IP i publicznego portu 5432.

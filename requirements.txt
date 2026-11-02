@@ -3,3 +3,8 @@ uvicorn[standard]==0.54.0
 sqlalchemy==2.1.6
 psycopg[binary]==3.3.6
 pydantic-settings==2.16.2
+google-cloud-pubsub==2.43.0
+pyyaml==6.0.3
+google-cloud-storage==3.17.1
+jsonpath-ng==1.15.0
+pytest==9.2.0
