@@ -1,0 +1,1593 @@
+{
+ "apiVersion": "2.159",
+ "terms": "***",
+ "responseTime": 58,
+ "totalResults": 112,
+ "pageNumber": 1,
+ "pageSize": 50,
+ "sort": "[startDate:DESC]",
+ "groupByField": "sortStatus",
+ "queryLanguage": {
+  "language": "en",
+  "probability": 0.0
+ },
+ "bestBets": [],
+ "results": [
+  {
+   "apiVersion": "2.159",
+   "reference": "15342COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/44087099",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "European Partnership on Innovative SMEs/Eurostars: joint transnational call for proposals (CALL 12 of Eurostars-3)",
+   "weight": 0.0,
+   "groupById": "2",
+   "content": "European Partnership on Innovative SMEs/Eurostars: joint transnational call for proposals (CALL 12 of Eurostars-3)",
+   "accessRestriction": false,
+   "checksum": "28660D8E1FDA663049967CF87141CBB97A4B64281B9F93D4214568ADEE35004A",
+   "metadata": {
+    "es_SortDate": [
+     "2026-12-17T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p><strong>CALL 12 OF EUROSTARS-3 FROM 17 December 2026 TO 04 March 2027 14:00 (Brussels time)</strong>&nbsp;</p><p>Eurostars is part of the European Partnership on Innovative SMEs. The partnership is&nbsp;<u><a href=\"https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-europe/european-partnerships-horizon-europe_en\" rel=\"noopener noreferrer\" target=\"_blank\">co-funded by the European Union through Horizon Europe.</a></u>&nbsp;</p><p>Eurostars is a funding instrument that supports innovative SMEs and project partners (large companies, universities, research&nbsp;organisations&nbsp;and other types of organisations) by funding international collaborative R&D and innovation projects. By&nbsp;participating, organisations can access public funding for international collaborative R&amp;D projects in all fields.&nbsp;&nbsp;</p><p>To have a successful Eurostars application you must:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Define your project idea,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Collaborate internationally, sharing&nbsp;expertise,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Develop products, processes or services that can be easily commercialised.&nbsp;</li></ol><p>You can&nbsp;submit&nbsp;your R&amp;D and innovation project application&nbsp;between&nbsp;17 December 2026 and 04 March 2027 14:00 (Brussels time)&nbsp;using our&nbsp;project platform&nbsp;(<u><a href=\"https://myeurekaproject.org/oauth2/sign_in?rd=%2Fmanagement%2Fdashboard%2Flive\" rel=\"noopener noreferrer\" target=\"_blank\">myeurekaproject.org</a></u>).&nbsp;Your project consortium must have an innovative SME in the leading role, but it can also include other types of organisations like large companies, universities, research organisations and more.&nbsp;&nbsp;</p><p><strong>Programme/instrument</strong>: European Partnership on Innovative SMEs/Eurostars-3.&nbsp;</p><p><strong>Funding information</strong>&nbsp;</p><p>The amount of funding your organisation receives when you&nbsp;participate&nbsp;in a project is managed by your national funding body. Funding rules vary from country to country and your national funding body decides:&nbsp;&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>which organisations can receive funding,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>which project activities can be funded and&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>funding rates.&nbsp;&nbsp;</li></ol><p>&nbsp;</p><p>If you are from a Eurostars country, you can discover what funding is available for your organisation on our country-specific pages&nbsp;at&nbsp;<u><a href=\"http://www.eurekanetwork.org/\" rel=\"noopener noreferrer\" target=\"_blank\">www.eurekanetwork.org</a></u>&nbsp;and&nbsp;by&nbsp;contacting&nbsp;your national or regional funding body using our contact form&nbsp;(<u><a href=\"https://eurekanetwork.org/contact-us/\" rel=\"noopener noreferrer\" target=\"_blank\">https://eurekanetwork.org/contact-us/</a></u>).&nbsp;Your national funding body may have maximum funding amount per project or project partner.&nbsp;</p><p>Organisations from non-Eurostars countries can&nbsp;participate&nbsp;by self-funding their project costs.&nbsp;</p><p><strong>Eligibility&nbsp;</strong>&nbsp;</p><p>To apply, you must fulfil seven&nbsp;international&nbsp;eligibility criteria:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project consortium is led by an innovative SME* from a&nbsp;Eurostars&nbsp;country**.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project consortium is composed&nbsp;of&nbsp;at least two entities that are independent of one&nbsp;another.*****&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project consortium is composed of entities from at least two Eurostars countries with at least one organisation coming from an EU or Horizon Europe Associated Country&nbsp;***.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The budget of the SMEs from&nbsp;a&nbsp;Eurostars&nbsp;country&nbsp;(excluding any subcontracting) is 50% or more of the total project cost.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>No single participant or country&nbsp;is responsible for&nbsp;more than 70% of the budget of the project.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project duration is 36 months or&nbsp;less****.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project has an exclusive focus on civil applications.&nbsp;&nbsp;</li></ol><p>&nbsp;</p><p>*We define an innovative SME as any SMEs with the ambition to collaborate on R&amp;D and innovation with international partners to develop new products, processes,&nbsp;and services for European and global markets. Innovative SMEs do not need to have a proven&nbsp;track record&nbsp;of R&amp;D activities.&nbsp;</p><p>R&amp;D:&nbsp;“Research and experimental development (R&amp;D) comprise creative and systematic work undertaken in order to increase the stock of knowledge – including knowledge of humankind, culture and society – and to devise new applications of available knowledge.” (OECD Frascati Manual 2015, p. 44)&nbsp;</p><p>Innovation: “a new or improved product or process (or combination thereof) that differs significantly from the unit’s previous products or processes and that has been made available to potential users (product) or brought into use by the unit (process).” (OECD Oslo Manual 2018, p. 20)&nbsp;</p><p>**<strong>Eurostars countries:</strong>&nbsp;Austria, Belgium, Bulgaria, Canada, Croatia, Cyprus, Czech Republic, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Israel, Italy, Latvia, Lithuania, Luxembourg, Malta, the Netherlands, Norway, Poland, Portugal, Romania, Singapore, Slovakia, Slovenia,&nbsp;South Africa, South Korea, Spain, Sweden, Switzerland,&nbsp;Türkiye, and the United Kingdom.&nbsp;&nbsp;</p><p>***<strong>Eurostars countries which are not&nbsp;an EU member state or a Horizon Europe Associated Country&nbsp;are</strong>:&nbsp;Canada,&nbsp;South&nbsp;Korea, Singapore, South Africa.&nbsp;</p><p>As from 1st&nbsp;January&nbsp;2025, entities&nbsp;established&nbsp;in Switzerland&nbsp;are considered to be&nbsp;established&nbsp;in a Horizon Europe Associated Country.&nbsp;</p><p>****If justified, you may be&nbsp;permitted&nbsp;an extension after your project has started.&nbsp;This request will undergo an evaluation to&nbsp;determine&nbsp;whether the extension of the project is duly justified by the participants. It must be approved by the Eureka Secretariat and the relevant national funding bodies.&nbsp;&nbsp;</p><p>*****Meaning that neither is under the direct or indirect control of the other or under the same direct or indirect control as the other.&nbsp;For the full definition, please read the guidelines “Eurostars eligibility guidelines”.&nbsp;</p><p>Please read&nbsp;<u><a href=\"https://www.eurekanetwork.org/programmes/eurostars/guidelines\" rel=\"noopener noreferrer\" target=\"_blank\">all our guidelines</a></u>&nbsp;before&nbsp;submitting&nbsp;a project application. If you do not meet all our&nbsp;international&nbsp;eligibility criteria, your application will be rejected.&nbsp;Additionally, you might need to fulfil national or regional eligibility criteria. Please check with your national or regional funding body.&nbsp;&nbsp;</p><p><strong>Applying</strong>&nbsp;</p><p>Applying to Eurostars is designed to be quick and simple. In your application, you can tell us more about your organisation and the innovative new product, process,&nbsp;or service you plan to develop.&nbsp;</p><p>1. Contact your national or regional funding body using the form&nbsp;available on the Eureka website&nbsp;(<u><a href=\"https://eurekanetwork.org/contact-us/\" rel=\"noopener noreferrer\" target=\"_blank\">https://eurekanetwork.org/contact-us/</a></u>)&nbsp;to discuss your project idea, funding in your country, legal and financial&nbsp;viability&nbsp;and eligibility.&nbsp;</p><p>2. Create an account on our project platform&nbsp;(<u><a href=\"https://myeurekaproject.org/oauth2/sign_in?rd=%2Fmanagement%2Fdashboard%2Flive\" rel=\"noopener noreferrer\" target=\"_blank\">myeurekaproject.org</a></u>)&nbsp;to open a new application. The innovative SME leading your consortium must open your application and invite the other partners to collaborate on the online application form.&nbsp;&nbsp;</p><p>3. On the platform, complete the application form (in English) and&nbsp;submit&nbsp;it electronically. The portal allows you to save, revisit and edit your application form before you&nbsp;submit&nbsp;it, giving you time to confirm all information is correct.&nbsp;</p><p>4. Upload annexes by attaching them to your online application form. You must complete and upload:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a signed commitment and signature form,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>(if you are an SME) an SME declaration.&nbsp;</li></ol><p>Depending on what country you are based in, you may need to add a financial annex:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>financial reports,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>(if you are a start-up) a business plan,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>other.&nbsp;</li></ol><p>Contact your national funding body to discuss which documents you need to provide. If you are an organisation that is 100% publicly funded, you will not have to provide a financial annex.&nbsp;</p><p>If you&nbsp;are not eligible to receive public funding or&nbsp;do not request public funding, you&nbsp;must&nbsp;add:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a&nbsp;self-funding declaration.&nbsp;</li></ol><p>You can also include annexes to support your project application:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a technical annex (related to the project),&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a Gantt chart.&nbsp;</li></ol><p>5.&nbsp;Submit&nbsp;your completed application form before the deadline.&nbsp;</p><p>For detailed information about applying to our Eurostars programme, read&nbsp;<u><a href=\"https://www.eurekanetwork.org/programmes/eurostars/guidelines\" rel=\"noopener noreferrer\" target=\"_blank\">our guidelines</a></u>.&nbsp;</p><p>Please note: Your national or regional funding body may need you to complete&nbsp;additional&nbsp;steps to apply to Eurostars. If you do not provide the information required by your national or regional funding body, you may&nbsp;render&nbsp;yourself ineligible to receive public funding.&nbsp;&nbsp;</p><p><strong>Evaluation and results</strong>&nbsp;</p><p>Eurostars has a centralised and transparent evaluation for selecting projects to receive funding.&nbsp;</p><p>Independent evaluators will score your project application against three criteria and&nbsp;their&nbsp;sub-criteria:&nbsp;</p><p>Quality and efficiency of the implementation:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Quality of the consortium.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Added value through cooperation.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Realistic and clearly defined project management and planning.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Reasonable cost structure.&nbsp;</li></ol><p class=\"ql-align-justify\">Impact:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Market size.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Market access and risk.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Competitive&nbsp;advantage.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Clear and realistic&nbsp;commercialisation&nbsp;plans.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Economic, environmental, and societal impact.&nbsp;</li></ol><p class=\"ql-align-justify\">Excellence:&nbsp;&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Degree&nbsp;of&nbsp;innovation.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>New applied knowledge.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Level of technical&nbsp;challenge.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Technical achievability and risk.&nbsp;</li></ol><p>&nbsp;Results are communicated at each step:&nbsp;&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Eligibility check (within one week of&nbsp;04 March 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Legal and financial viability check (mid-April 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Expert evaluation conducted by three independent experts per project (mid-April 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Independent Evaluation Panel and ranking&nbsp;of project applications&nbsp;(end of May 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Ethics review (end of May 2027)&nbsp;</li></ol><p>Applications are considered for funding if:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>They are among the best 200 projects evaluated by the remote experts&nbsp;which&nbsp;progress to the Independent Evaluation Panel.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>All project partners receive a positive Legal and Financial Viability outcome.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The Independent Evaluation Panel considered the projects to be excellent or&nbsp;good quality.&nbsp;</li></ol><p>Learn more about our evaluation and monitoring process&nbsp;on our website.&nbsp;&nbsp;</p><p>We will communicate whether your project will&nbsp;be able to&nbsp;receive funding&nbsp;by&nbsp;mid-June 2027&nbsp;and the&nbsp;objective&nbsp;is that agreements with your national funding body are signed between five and seven months after the submission deadline.&nbsp;&nbsp;</p><p>If your project application was rejected and you believe this was due to a procedural mistake during the eligibility check, the legal and financial viability check or the evaluation of your application, the consortium&nbsp;leader&nbsp;can&nbsp;submit&nbsp;a redress request. A redress request can only be based on procedural grounds, with&nbsp;clear evidence&nbsp;of the reasons for complaint.&nbsp;</p>"
+    ],
+    "sortStatus": [
+     "2"
+    ],
+    "description": [],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "European Partnership on Innovative SMEs"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "28660D8E1FDA663049967CF87141CBB97A4B64281B9F93D4214568ADEE35004A"
+    ],
+    "duration": [],
+    "destinationDetails": [
+     "<p><strong>CALL 12 OF EUROSTARS-3 FROM 17 December 2026 TO 04 March 2027 14:00 (Brussels time)</strong>&nbsp;</p><p>Eurostars is part of the European Partnership on Innovative SMEs. The partnership is&nbsp;<u><a href=\"https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-europe/european-partnerships-horizon-europe_en\" rel=\"noopener noreferrer\" target=\"_blank\">co-funded by the European Union through Horizon Europe.</a></u>&nbsp;</p><p>Eurostars is a funding instrument that supports innovative SMEs and project partners (large companies, universities, research&nbsp;organisations&nbsp;and other types of organisations) by funding international collaborative R&D and innovation projects. By&nbsp;participating, organisations can access public funding for international collaborative R&amp;D projects in all fields.&nbsp;&nbsp;</p><p>To have a successful Eurostars application you must:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Define your project idea,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Collaborate internationally, sharing&nbsp;expertise,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Develop products, processes or services that can be easily commercialised.&nbsp;</li></ol><p>You can&nbsp;submit&nbsp;your R&amp;D and innovation project application&nbsp;between&nbsp;17 December 2026 and 04 March 2027 14:00 (Brussels time)&nbsp;using our&nbsp;project platform&nbsp;(<u><a href=\"https://myeurekaproject.org/oauth2/sign_in?rd=%2Fmanagement%2Fdashboard%2Flive\" rel=\"noopener noreferrer\" target=\"_blank\">myeurekaproject.org</a></u>).&nbsp;Your project consortium must have an innovative SME in the leading role, but it can also include other types of organisations like large companies, universities, research organisations and more.&nbsp;&nbsp;</p><p><strong>Programme/instrument</strong>: European Partnership on Innovative SMEs/Eurostars-3.&nbsp;</p><p><strong>Funding information</strong>&nbsp;</p><p>The amount of funding your organisation receives when you&nbsp;participate&nbsp;in a project is managed by your national funding body. Funding rules vary from country to country and your national funding body decides:&nbsp;&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>which organisations can receive funding,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>which project activities can be funded and&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>funding rates.&nbsp;&nbsp;</li></ol><p>&nbsp;</p><p>If you are from a Eurostars country, you can discover what funding is available for your organisation on our country-specific pages&nbsp;at&nbsp;<u><a href=\"http://www.eurekanetwork.org/\" rel=\"noopener noreferrer\" target=\"_blank\">www.eurekanetwork.org</a></u>&nbsp;and&nbsp;by&nbsp;contacting&nbsp;your national or regional funding body using our contact form&nbsp;(<u><a href=\"https://eurekanetwork.org/contact-us/\" rel=\"noopener noreferrer\" target=\"_blank\">https://eurekanetwork.org/contact-us/</a></u>).&nbsp;Your national funding body may have maximum funding amount per project or project partner.&nbsp;</p><p>Organisations from non-Eurostars countries can&nbsp;participate&nbsp;by self-funding their project costs.&nbsp;</p><p><strong>Eligibility&nbsp;</strong>&nbsp;</p><p>To apply, you must fulfil seven&nbsp;international&nbsp;eligibility criteria:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project consortium is led by an innovative SME* from a&nbsp;Eurostars&nbsp;country**.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project consortium is composed&nbsp;of&nbsp;at least two entities that are independent of one&nbsp;another.*****&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project consortium is composed of entities from at least two Eurostars countries with at least one organisation coming from an EU or Horizon Europe Associated Country&nbsp;***.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The budget of the SMEs from&nbsp;a&nbsp;Eurostars&nbsp;country&nbsp;(excluding any subcontracting) is 50% or more of the total project cost.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>No single participant or country&nbsp;is responsible for&nbsp;more than 70% of the budget of the project.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project duration is 36 months or&nbsp;less****.&nbsp;&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The project has an exclusive focus on civil applications.&nbsp;&nbsp;</li></ol><p>&nbsp;</p><p>*We define an innovative SME as any SMEs with the ambition to collaborate on R&amp;D and innovation with international partners to develop new products, processes,&nbsp;and services for European and global markets. Innovative SMEs do not need to have a proven&nbsp;track record&nbsp;of R&amp;D activities.&nbsp;</p><p>R&amp;D:&nbsp;“Research and experimental development (R&amp;D) comprise creative and systematic work undertaken in order to increase the stock of knowledge – including knowledge of humankind, culture and society – and to devise new applications of available knowledge.” (OECD Frascati Manual 2015, p. 44)&nbsp;</p><p>Innovation: “a new or improved product or process (or combination thereof) that differs significantly from the unit’s previous products or processes and that has been made available to potential users (product) or brought into use by the unit (process).” (OECD Oslo Manual 2018, p. 20)&nbsp;</p><p>**<strong>Eurostars countries:</strong>&nbsp;Austria, Belgium, Bulgaria, Canada, Croatia, Cyprus, Czech Republic, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Israel, Italy, Latvia, Lithuania, Luxembourg, Malta, the Netherlands, Norway, Poland, Portugal, Romania, Singapore, Slovakia, Slovenia,&nbsp;South Africa, South Korea, Spain, Sweden, Switzerland,&nbsp;Türkiye, and the United Kingdom.&nbsp;&nbsp;</p><p>***<strong>Eurostars countries which are not&nbsp;an EU member state or a Horizon Europe Associated Country&nbsp;are</strong>:&nbsp;Canada,&nbsp;South&nbsp;Korea, Singapore, South Africa.&nbsp;</p><p>As from 1st&nbsp;January&nbsp;2025, entities&nbsp;established&nbsp;in Switzerland&nbsp;are considered to be&nbsp;established&nbsp;in a Horizon Europe Associated Country.&nbsp;</p><p>****If justified, you may be&nbsp;permitted&nbsp;an extension after your project has started.&nbsp;This request will undergo an evaluation to&nbsp;determine&nbsp;whether the extension of the project is duly justified by the participants. It must be approved by the Eureka Secretariat and the relevant national funding bodies.&nbsp;&nbsp;</p><p>*****Meaning that neither is under the direct or indirect control of the other or under the same direct or indirect control as the other.&nbsp;For the full definition, please read the guidelines “Eurostars eligibility guidelines”.&nbsp;</p><p>Please read&nbsp;<u><a href=\"https://www.eurekanetwork.org/programmes/eurostars/guidelines\" rel=\"noopener noreferrer\" target=\"_blank\">all our guidelines</a></u>&nbsp;before&nbsp;submitting&nbsp;a project application. If you do not meet all our&nbsp;international&nbsp;eligibility criteria, your application will be rejected.&nbsp;Additionally, you might need to fulfil national or regional eligibility criteria. Please check with your national or regional funding body.&nbsp;&nbsp;</p><p><strong>Applying</strong>&nbsp;</p><p>Applying to Eurostars is designed to be quick and simple. In your application, you can tell us more about your organisation and the innovative new product, process,&nbsp;or service you plan to develop.&nbsp;</p><p>1. Contact your national or regional funding body using the form&nbsp;available on the Eureka website&nbsp;(<u><a href=\"https://eurekanetwork.org/contact-us/\" rel=\"noopener noreferrer\" target=\"_blank\">https://eurekanetwork.org/contact-us/</a></u>)&nbsp;to discuss your project idea, funding in your country, legal and financial&nbsp;viability&nbsp;and eligibility.&nbsp;</p><p>2. Create an account on our project platform&nbsp;(<u><a href=\"https://myeurekaproject.org/oauth2/sign_in?rd=%2Fmanagement%2Fdashboard%2Flive\" rel=\"noopener noreferrer\" target=\"_blank\">myeurekaproject.org</a></u>)&nbsp;to open a new application. The innovative SME leading your consortium must open your application and invite the other partners to collaborate on the online application form.&nbsp;&nbsp;</p><p>3. On the platform, complete the application form (in English) and&nbsp;submit&nbsp;it electronically. The portal allows you to save, revisit and edit your application form before you&nbsp;submit&nbsp;it, giving you time to confirm all information is correct.&nbsp;</p><p>4. Upload annexes by attaching them to your online application form. You must complete and upload:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a signed commitment and signature form,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>(if you are an SME) an SME declaration.&nbsp;</li></ol><p>Depending on what country you are based in, you may need to add a financial annex:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>financial reports,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>(if you are a start-up) a business plan,&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>other.&nbsp;</li></ol><p>Contact your national funding body to discuss which documents you need to provide. If you are an organisation that is 100% publicly funded, you will not have to provide a financial annex.&nbsp;</p><p>If you&nbsp;are not eligible to receive public funding or&nbsp;do not request public funding, you&nbsp;must&nbsp;add:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a&nbsp;self-funding declaration.&nbsp;</li></ol><p>You can also include annexes to support your project application:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a technical annex (related to the project),&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>a Gantt chart.&nbsp;</li></ol><p>5.&nbsp;Submit&nbsp;your completed application form before the deadline.&nbsp;</p><p>For detailed information about applying to our Eurostars programme, read&nbsp;<u><a href=\"https://www.eurekanetwork.org/programmes/eurostars/guidelines\" rel=\"noopener noreferrer\" target=\"_blank\">our guidelines</a></u>.&nbsp;</p><p>Please note: Your national or regional funding body may need you to complete&nbsp;additional&nbsp;steps to apply to Eurostars. If you do not provide the information required by your national or regional funding body, you may&nbsp;render&nbsp;yourself ineligible to receive public funding.&nbsp;&nbsp;</p><p><strong>Evaluation and results</strong>&nbsp;</p><p>Eurostars has a centralised and transparent evaluation for selecting projects to receive funding.&nbsp;</p><p>Independent evaluators will score your project application against three criteria and&nbsp;their&nbsp;sub-criteria:&nbsp;</p><p>Quality and efficiency of the implementation:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Quality of the consortium.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Added value through cooperation.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Realistic and clearly defined project management and planning.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Reasonable cost structure.&nbsp;</li></ol><p class=\"ql-align-justify\">Impact:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Market size.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Market access and risk.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Competitive&nbsp;advantage.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Clear and realistic&nbsp;commercialisation&nbsp;plans.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Economic, environmental, and societal impact.&nbsp;</li></ol><p class=\"ql-align-justify\">Excellence:&nbsp;&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Degree&nbsp;of&nbsp;innovation.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>New applied knowledge.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Level of technical&nbsp;challenge.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Technical achievability and risk.&nbsp;</li></ol><p>&nbsp;Results are communicated at each step:&nbsp;&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Eligibility check (within one week of&nbsp;04 March 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Legal and financial viability check (mid-April 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Expert evaluation conducted by three independent experts per project (mid-April 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Independent Evaluation Panel and ranking&nbsp;of project applications&nbsp;(end of May 2027)&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Ethics review (end of May 2027)&nbsp;</li></ol><p>Applications are considered for funding if:&nbsp;</p><ol><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>They are among the best 200 projects evaluated by the remote experts&nbsp;which&nbsp;progress to the Independent Evaluation Panel.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>All project partners receive a positive Legal and Financial Viability outcome.&nbsp;</li><li data-list=\"ordered\" class=\"ql-align-justify\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The Independent Evaluation Panel considered the projects to be excellent or&nbsp;good quality.&nbsp;</li></ol><p>Learn more about our evaluation and monitoring process&nbsp;on our website.&nbsp;&nbsp;</p><p>We will communicate whether your project will&nbsp;be able to&nbsp;receive funding&nbsp;by&nbsp;mid-June 2027&nbsp;and the&nbsp;objective&nbsp;is that agreements with your national funding body are signed between five and seven months after the submission deadline.&nbsp;&nbsp;</p><p>If your project application was rejected and you believe this was due to a procedural mistake during the eligibility check, the legal and financial viability check or the evaluation of your application, the consortium&nbsp;leader&nbsp;can&nbsp;submit&nbsp;a redress request. A redress request can only be based on procedural grounds, with&nbsp;clear evidence&nbsp;of the reasons for complaint.&nbsp;</p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "44087099"
+    ],
+    "callccm2Id": [
+     "15342"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "15342COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "InnovativeSMEs"
+    ],
+    "callTitle": [
+     "European Partnership on Innovative SMEs/Eurostars: joint transnational call for proposals (CALL 12 of Eurostars-3)"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "86439583"
+    ],
+    "identifier": [
+     "HORIZON-EIE-2021-INNOVSMES-01-01"
+    ],
+    "furtherInformation": [],
+    "caName": [
+     "European Partnership on Innovative SMEs/Eurostars: joint transnational call for proposals (CALL 12 of Eurostars-3)"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-08-18T09:57:51.145+0200"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-03-04T14:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-08-18T09:57:51.145+0200"
+    ],
+    "closingDate": [
+     "2026-08-18T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/44087099"
+    ],
+    "es_Combine": [
+     "2"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/44087099"
+    ],
+    "esDA_QueueDate": [
+     "2026-08-18T09:57:51.139+0200"
+    ],
+    "projectName": [
+     "European Partnership on Innovative SMEs"
+    ],
+    "projectId": [
+     "101055476"
+    ],
+    "startDate": [
+     "2026-12-17T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094501"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "European Partnership on Innovative SMEs. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/44087099"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17463COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46906387",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "COLOURS External Pilots Open Call",
+   "weight": 0.0,
+   "groupById": "2",
+   "content": "COLOURS External Pilots Open Call",
+   "accessRestriction": false,
+   "checksum": "834FA5679E15BAE0E37A9F9826F3F8435FDAAC1C58BD8D4FFED69D2B582151EA",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-26T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p>Applications may be submitted only via<a href=\"https://opportunities.getonepass.eu/open-opportunities/colours/opencall\" rel=\"noopener noreferrer\" target=\"_blank\"> </a><u><a href=\"https://opportunities.getonepass.eu/open-opportunities/colours/opencall\" rel=\"noopener noreferrer\" target=\"_blank\">FundingBox Platform</a></u>.  See <a href=\"https://opportunities.getonepass.eu/open-opportunities/colours\" rel=\"noopener noreferrer\" target=\"_blank\">Terms & Conditions</a>. </p><p>Selection follows a 6-step process:  </p><ol><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Eligibility check  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Pre-scoring (optional)  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Independent Individual Evaluation based on criteria described in Terms &amp; Conditions  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Online interview for top-scoring applicants  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Selection Consensus Meeting to select finalists, based on evaluation, interview, and COLOURS project goals </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Legal and ethical review of pre-selected projects prior to Sub-Grant Agreement signature  </li></ol><p><br></p>"
+    ],
+    "sortStatus": [
+     "2"
+    ],
+    "description": [
+     "<p>COLOURS External Pilots Open Call will select up to 10 projects to use advanced digital tools for color-sensitive artefact restoration.  </p><p>Funding up to €60k (single entities) or €100k (consortia, max €60k/partner) as a lump sum, with technical mentoring over 3 stages of up to 9 months:  </p><p>Stage 1 (Planning, up to 1 month, 10% grant up to €10k),  </p><p>Stage 2 (Preparation, up to 4 months, 45% grant up to €45k),  </p><p>Stage 3 (Testing & Reporting, up to 4 months, 45% grant up to €45k). </p><p><br></p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "A European Collaborative Cloud for Cultural Heritage – Innovative tools for the study, conservation and restoration of heritage objects"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "834FA5679E15BAE0E37A9F9826F3F8435FDAAC1C58BD8D4FFED69D2B582151EA"
+    ],
+    "duration": [
+     "up to 9 months"
+    ],
+    "destinationDetails": [
+     "<p>Applications may be submitted only via<a href=\"https://opportunities.getonepass.eu/open-opportunities/colours/opencall\" rel=\"noopener noreferrer\" target=\"_blank\"> </a><u><a href=\"https://opportunities.getonepass.eu/open-opportunities/colours/opencall\" rel=\"noopener noreferrer\" target=\"_blank\">FundingBox Platform</a></u>.  See <a href=\"https://opportunities.getonepass.eu/open-opportunities/colours\" rel=\"noopener noreferrer\" target=\"_blank\">Terms & Conditions</a>. </p><p>Selection follows a 6-step process:  </p><ol><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Eligibility check  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Pre-scoring (optional)  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Independent Individual Evaluation based on criteria described in Terms &amp; Conditions  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Online interview for top-scoring applicants  </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Selection Consensus Meeting to select finalists, based on evaluation, interview, and COLOURS project goals </li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Legal and ethical review of pre-selected projects prior to Sub-Grant Agreement signature  </li></ol><p><br></p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "46906387"
+    ],
+    "callccm2Id": [
+     "17463"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17463COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "COLOURS"
+    ],
+    "callTitle": [
+     "COLOURS External Pilots Open Call"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "600000"
+    ],
+    "identifier": [
+     "HORIZON-CL2-2024-HERITAGE-ECCCH-01-05"
+    ],
+    "furtherInformation": [
+     "<p>Applicants can propose restoration pilots focusing on colour-sensitive heritage objects, address at least one or combine elements across multiple thematic scenarios, using the digital tools from the COLOURS Toolkit. </p><p>Who can apply: </p><ol><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>single Cultural Heritage Institutions (CHIs) with in-house conservation teams   </li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>consortia of a CHI end-user and conservation entity, </li></ol><p>from EU Member States, OCTs, or Horizon Europe Associated Countries.  </p><p>Helpdesk: colours.help@fundingbox.com.  </p><p>https://colours-eccch.eu </p>"
+    ],
+    "caName": [
+     "COLOURS External Pilots Open Call"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-17T17:23:56.715+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-27T17:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-17T17:24:06.659+0100"
+    ],
+    "closingDate": [
+     "2026-11-17T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46906387"
+    ],
+    "es_Combine": [
+     "2"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46906387"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-17T17:24:06.653+0100"
+    ],
+    "projectName": [
+     "Collaborative On-cloud Lab for the conservation and digital restoration of ColOUred heritage collectionS"
+    ],
+    "projectId": [
+     "101233413"
+    ],
+    "startDate": [
+     "2026-11-26T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094501"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "A European Collaborative Cloud for Cultural Heritage – Innovative tools for the study, conservation and restoration of heritage objects. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46906387"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17002COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45700455",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "Understand, Model and Stop AMR Transmission",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "Understand, Model and Stop AMR Transmission",
+   "accessRestriction": false,
+   "checksum": "DCA5B8BB9870167FF4808B2CCFE9743DF0D0415290568C39EC4A0FE9211C3F8B",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-18T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<ol><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The call will follow a <strong>two-step</strong> evaluation process (pre-proposal/full proposal) with eligibility check and scientific evaluation at each step.</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Applications must be submitted to the <strong><a href=\"https://ptoutline.eu/app/OHAMR_JTC-2027\" rel=\"noopener noreferrer\" target=\"_blank\">EUP OHAMR submission platform</a></strong> and follow the <strong>EUP OHAMR pre-proposal/full proposal template</strong>.</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Additional submission on national platforms may be required.</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Funding recommendations will be made by the Call Steering Committee based on the ranking lists and available national/regional and EU funding.</li></ol>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>Research and innovation proposals submitted under the EUP OHAMR 2027 Joint Transnational Call must address one of the 3 Call topics. More information on the Call topics can be found on the EUP OHAMR website: https://ohamr.eu/</p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "European Partnership: One Health Anti-Microbial Resistance"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "DCA5B8BB9870167FF4808B2CCFE9743DF0D0415290568C39EC4A0FE9211C3F8B"
+    ],
+    "duration": [
+     "Up to 3 years"
+    ],
+    "destinationDetails": [
+     "<ol><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>The call will follow a <strong>two-step</strong> evaluation process (pre-proposal/full proposal) with eligibility check and scientific evaluation at each step.</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Applications must be submitted to the <strong><a href=\"https://ptoutline.eu/app/OHAMR_JTC-2027\" rel=\"noopener noreferrer\" target=\"_blank\">EUP OHAMR submission platform</a></strong> and follow the <strong>EUP OHAMR pre-proposal/full proposal template</strong>.</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Additional submission on national platforms may be required.</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Funding recommendations will be made by the Call Steering Committee based on the ranking lists and available national/regional and EU funding.</li></ol>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "45700455"
+    ],
+    "callccm2Id": [
+     "17002"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17002COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "OHAMR"
+    ],
+    "callTitle": [
+     "Understand, Model and Stop AMR Transmission"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "30900000"
+    ],
+    "identifier": [
+     "HORIZON-HLTH-2024-DISEASE-09-01"
+    ],
+    "furtherInformation": [
+     "<p>Antimicrobial resistance (AMR) is a global health challenge that affects human and animal health, food security and the environment. The European Partnership on One Health AMR (EUP OHAMR) is one of the key partnerships identified by the European Commission within the framework of the Horizon Europe funding programme to support Research and Innovation to respond to the challenges of AMR.</p><p>More information on the EUP OHAMR and on the Call can be found on the EUP OHAMR website: https://ohamr.eu/</p>"
+    ],
+    "caName": [
+     "Understand, Model and Stop AMR Transmission"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-19T10:44:57.548+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-02-01T13:00:00.000+0000",
+     "2027-06-23T13:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-19T10:44:57.548+0100"
+    ],
+    "closingDate": [
+     "2026-11-19T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45700455"
+    ],
+    "es_Combine": [
+     "1"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45700455"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-19T10:44:57.542+0100"
+    ],
+    "projectName": [
+     "European Partnership One Health AntiMicrobial Resistance"
+    ],
+    "projectId": [
+     "101217154"
+    ],
+    "startDate": [
+     "2026-11-18T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "multiple cut-off"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "European Partnership: One Health Anti-Microbial Resistance. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45700455"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17481COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45658229",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "AGROBOOST Open Call 1 (AGROBOOST-OC1)",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "AGROBOOST Open Call 1 (AGROBOOST-OC1)",
+   "accessRestriction": false,
+   "checksum": "12128F660FEEA00381B1E1D2197901DE225319DC1BEBF06BBA538655241CC155",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-18T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p>Apply via the submission tool at <a href=\"https://agro-boost.eu/open-call/\" rel=\"noopener noreferrer\" target=\"_blank\">https://agro-boost.eu/open-call/</a> in English, using the Proposal Template, Declaration of Honour and SME Declaration (if applicable). Applicants can request an optional feasibility check: submit Sections A, B, C and G by 10 Dec 2026, 23:59 CET, feedback by 18 Dec 2026. Final deadline: 25 Jan 2027, 17:00 CET. After an eligibility check, at least 2 independent experts score each proposal against 9 criteria.</p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>Four 6-month projects are expected to be funded (Apr–Sep 2027), each addressing one topic:</p><ol><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Adaptive mechanical actuation for diverse soil conditions</li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Augmented Reality (AR) interfaces for assistance</li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Robotic manipulation in precision agriculture</li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Lightweight modules for soft robotic platforms</li><li data-list=\"ordered\"><span class=\"ql-ui\" contenteditable=\"false\"></span>Evaluating the influence of mobile robots on animal welfare</li></ol><p>Solutions must align with relevant AGROBOOST technical baselines for future interoperability. Each project will have a consortium mentor.</p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "Enhancing working conditions and strengthening the work force through digital and data technologies – the potential of robotics and augmented reality in agriculture"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "12128F660FEEA00381B1E1D2197901DE225319DC1BEBF06BBA538655241CC155"
+    ],
+    "duration": [
+     "6 months: April – September 2027"
+    ],
+    "destinationDetails": [
+     "<p>Apply via the submission tool at <a href=\"https://agro-boost.eu/open-call/\" rel=\"noopener noreferrer\" target=\"_blank\">https://agro-boost.eu/open-call/</a> in English, using the Proposal Template, Declaration of Honour and SME Declaration (if applicable). Applicants can request an optional feasibility check: submit Sections A, B, C and G by 10 Dec 2026, 23:59 CET, feedback by 18 Dec 2026. Final deadline: 25 Jan 2027, 17:00 CET. After an eligibility check, at least 2 independent experts score each proposal against 9 criteria.</p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "45658229"
+    ],
+    "callccm2Id": [
+     "17481"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17481COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "AGROBOOST"
+    ],
+    "callTitle": [
+     "AGROBOOST Open Call 1 (AGROBOOST-OC1)"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "240000"
+    ],
+    "identifier": [
+     "HORIZON-CL6-2024-GOVERNANCE-01-7"
+    ],
+    "furtherInformation": [
+     "<p>AGROBOOST is a Horizon Europe project that develops robotics, AI and AR/VR solutions to make agriculture safer, more sustainable and more attractive. Its first Open Call (AGROBOOST-OC1) offers up to €60,000 per project to SMEs, start-ups, industry, research organisations and universities to develop, test and validate innovative solutions in real-world agricultural conditions outside the project’s own pilot sites. See the Open Call document, webinar and FAQs at <a href=\"https://agro-boost.eu/open-call/\" rel=\"noopener noreferrer\" target=\"_blank\">https://agro-boost.eu/open-call/</a></p>"
+    ],
+    "caName": [
+     "AGROBOOST Open Call 1 (AGROBOOST-OC1)"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-18T16:37:21.201+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-25T17:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-18T16:37:21.201+0100"
+    ],
+    "closingDate": [
+     "2026-11-18T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45658229"
+    ],
+    "es_Combine": [
+     "1"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45658229"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-18T16:37:21.192+0100"
+    ],
+    "projectName": [
+     "Agricultural Ground-bReaking sOlutions based on roBotics and augmented reality for boOsting sOcial sustainability and competitivenesS while increasing the safeTy of workers"
+    ],
+    "projectId": [
+     "101182954"
+    ],
+    "startDate": [
+     "2026-11-18T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "Enhancing working conditions and strengthening the work force through digital and data technologies – the potential of robotics and augmented reality in agriculture. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45658229"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17261COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45705096",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "PhotonQBoost Open Call 2-2026 for Solutions, Pilots, Missions, Trainings and Services",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "PhotonQBoost Open Call 2-2026 for Solutions, Pilots, Missions, Trainings and Services",
+   "accessRestriction": false,
+   "checksum": "82852188F3F3A8833B2971BC8A828B5905D252966861B32CA8B67F570E003F9F",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-17T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p>Apply via the Sploro platform (<a href=\"https://cascadefunding.sploro.eu/apply/explore\" rel=\"noopener noreferrer\" target=\"_blank\">cascadefunding.sploro.eu</a>) with one form per grant type:</p><ol><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-solutions\" rel=\"noopener noreferrer\" target=\"_blank\">Solutions</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-pilots\" rel=\"noopener noreferrer\" target=\"_blank\">Pilots</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-missions-(lt)\" rel=\"noopener noreferrer\" target=\"_blank\">Mission to Lithuania</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-missions-(fr)\" rel=\"noopener noreferrer\" target=\"_blank\">Mission to France</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-trainings-and-services\" rel=\"noopener noreferrer\" target=\"_blank\">Trainings and Services</a></strong></li></ol><p>Deadline: 19 January 2027, 17:00 CET. </p><p>Steps: eligibility check, alignment check, evaluation by two independent evaluators (based on 3 criterions: excellence, impact and implementation), normalisation and ranking, legal validation. </p><p>Results: last week of February 2027.</p><p>Projects start: April 2027.</p><p>Helpdesk: <a href=\"mailto:photonqboost@eura-ag.de\" rel=\"noopener noreferrer\" target=\"_blank\">photonqboost@eura-ag.de</a>. </p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>Implementation of the PhotonQBoost Open Call (OC2-2026) under the FSTP scheme: call design and launch, applicant support (info days, helpdesk), eligibility and alignment checks, independent evaluation and ranking, legal validation, Sub-Grant Agreements, onboarding, monitoring of KPIs/milestones, lump-sum payments and reporting. Total FSTP budget €1,438,300 for Solutions, Pilots, Trainings and Services and Missions, with max. €50,000 per SME across all calls.</p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "'Innovate to transform' support for SME's sustainability transition (CSA)"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "82852188F3F3A8833B2971BC8A828B5905D252966861B32CA8B67F570E003F9F"
+    ],
+    "duration": [
+     "Maximum 6 months (for Solutions and Pilots only)."
+    ],
+    "destinationDetails": [
+     "<p>Apply via the Sploro platform (<a href=\"https://cascadefunding.sploro.eu/apply/explore\" rel=\"noopener noreferrer\" target=\"_blank\">cascadefunding.sploro.eu</a>) with one form per grant type:</p><ol><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-solutions\" rel=\"noopener noreferrer\" target=\"_blank\">Solutions</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-pilots\" rel=\"noopener noreferrer\" target=\"_blank\">Pilots</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-missions-(lt)\" rel=\"noopener noreferrer\" target=\"_blank\">Mission to Lithuania</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-missions-(fr)\" rel=\"noopener noreferrer\" target=\"_blank\">Mission to France</a></strong></li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong><a href=\"https://cascadefunding.sploro.eu/apply/program/photonqboost-open-call-2-2026-for-trainings-and-services\" rel=\"noopener noreferrer\" target=\"_blank\">Trainings and Services</a></strong></li></ol><p>Deadline: 19 January 2027, 17:00 CET. </p><p>Steps: eligibility check, alignment check, evaluation by two independent evaluators (based on 3 criterions: excellence, impact and implementation), normalisation and ranking, legal validation. </p><p>Results: last week of February 2027.</p><p>Projects start: April 2027.</p><p>Helpdesk: <a href=\"mailto:photonqboost@eura-ag.de\" rel=\"noopener noreferrer\" target=\"_blank\">photonqboost@eura-ag.de</a>. </p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "45705096"
+    ],
+    "callccm2Id": [
+     "17261"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17261COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "PhotonQBoost"
+    ],
+    "callTitle": [
+     "PhotonQBoost Open Call 2-2026 for Solutions, Pilots, Missions, Trainings and Services"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "1438300"
+    ],
+    "identifier": [
+     "HORIZON-CL4-2024-RESILIENCE-01-41"
+    ],
+    "furtherInformation": [
+     "<ol><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong>Solutions:</strong> up to €40,000 per SME and up to 15 projects funded (technology providers selected to develop/validate solutions);</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong>Pilots:</strong> up to €50,000 per SME and up to 14 projects funded (technology adopters selected to deploy existing technologies in real operating environments);</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong>Trainings and Services:</strong> up to €10,000 per SME and up to 15 projects funded (SMEs contactring external services);</li><li data-list=\"bullet\"><span class=\"ql-ui\" contenteditable=\"false\"></span><strong>Missions:</strong> €560 for Lithuania and €900 for France with up to 52 SMEs funded (matchmaking and networking). </li></ol>"
+    ],
+    "caName": [
+     "PhotonQBoost Open Call 2-2026 for Solutions, Pilots, Missions, Trainings and Services"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-17T16:43:39.929+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-19T16:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-17T16:43:39.929+0100"
+    ],
+    "closingDate": [
+     "2026-11-17T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45705096"
+    ],
+    "es_Combine": [
+     "1"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45705096"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-17T16:43:39.916+0100"
+    ],
+    "projectName": [
+     "Photonics and Quantum Technologies for Sustainable  Industry"
+    ],
+    "projectId": [
+     "101177922"
+    ],
+    "startDate": [
+     "2026-11-17T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "'Innovate to transform' support for SME's sustainability transition (CSA). Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45705096"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17461COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "FARM360TECH Open Call for Innovative Agritech SMEs",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "FARM360TECH Open Call for Innovative Agritech SMEs",
+   "accessRestriction": false,
+   "checksum": "3233D092C0CC55A4C707CC4478F57B561CB83094ED971CCE1CCB4D4314DD4BB0",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-17T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p>Apply in English via the FARM360TECH <a href=\"https://share.hsforms.com/1ljojhXHhRkuXbR_HcYR3nAf4os\" rel=\"noopener noreferrer\" target=\"_blank\">online form</a> by 29 January 2027, 17:00 CET, with Annexes 1-3. After admissibility and eligibility checks, evaluators score proposals on Excellence (35), Integration & deployment (20), Impact (30) and Implementation (15). Thresholds: 60/100 overall and 50% per criterion. At least 75% of places go to SMEs in less developed regions. Results by 14 March 2027; appeals within 5 working days. Full rules in the <a href=\"https://farm360tech.eu/wp-content/uploads/FARM360TECH_Open_call_document_Final.pdf\" rel=\"noopener noreferrer\" target=\"_blank\">Open Call document</a>.</p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>Besides funding, selected SMEs receive: a 2-day Bootcamp in Greece; mentoring, technical alignment and stakeholder engagement with LSDs and consortium partners (Growth: 5+ workshops, 1 matchmaking, 18h 1-to-1 advice; Harvest: 5+ workshops, 2 matchmakings, 21h 1-to-1 advice); access to the FARM360 Platform and LSDs for testing; investor and corporate matchmaking; and visibility at the FARM360TECH SUSTAIN Gala.</p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "Interregional Innovation Investments Strand 2a"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "3233D092C0CC55A4C707CC4478F57B561CB83094ED971CCE1CCB4D4314DD4BB0"
+    ],
+    "duration": [
+     "Selected applicants will run the GROWTH phase for 12 months, from 15 March 2027 to 14 March 2028. The HARVEST phase for selected applicants will run for 6 months, until 14 September 2028. "
+    ],
+    "destinationDetails": [
+     "<p>Apply in English via the FARM360TECH <a href=\"https://share.hsforms.com/1ljojhXHhRkuXbR_HcYR3nAf4os\" rel=\"noopener noreferrer\" target=\"_blank\">online form</a> by 29 January 2027, 17:00 CET, with Annexes 1-3. After admissibility and eligibility checks, evaluators score proposals on Excellence (35), Integration & deployment (20), Impact (30) and Implementation (15). Thresholds: 60/100 overall and 50% per criterion. At least 75% of places go to SMEs in less developed regions. Results by 14 March 2027; appeals within 5 working days. Full rules in the <a href=\"https://farm360tech.eu/wp-content/uploads/FARM360TECH_Open_call_document_Final.pdf\" rel=\"noopener noreferrer\" target=\"_blank\">Open Call document</a>.</p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "46827222"
+    ],
+    "callccm2Id": [
+     "17461"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17461COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "FARM360TECH"
+    ],
+    "callTitle": [
+     "FARM360TECH Open Call for Innovative Agritech SMEs"
+    ],
+    "frameworkProgramme": [
+     "44416173"
+    ],
+    "budget": [
+     "2.12"
+    ],
+    "identifier": [
+     "I3-2024-INV2a"
+    ],
+    "furtherInformation": [
+     "<p>Growth Phase (12 months, from 15 March 2027): up to 41 SMEs receive EUR 43,000 each to take their solution from TRL 6 to TRL 7, first in a test bed, then on real farms with real users. Harvest Phase (6 months, from 15 March 2028): up to 21 best-performing SMEs receive a further EUR 17,000 to reach TRL 8-9 through real-world pilots, including in the Large-Scale Demonstrators. Progression is not automatic. Max support: EUR 60,000 per SME.</p>"
+    ],
+    "caName": [
+     "FARM360TECH Open Call for Innovative Agritech SMEs"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-17T15:45:48.233+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-29T17:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-17T15:45:48.233+0100"
+    ],
+    "closingDate": [
+     "2026-11-17T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222"
+    ],
+    "es_Combine": [
+     "1"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-17T15:45:48.226+0100"
+    ],
+    "projectName": [
+     "A 360-degree Digital Approach to Sustainable Agriculture"
+    ],
+    "projectId": [
+     "101228421"
+    ],
+    "startDate": [
+     "2026-11-17T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "Interregional Innovation Investments Strand 2a. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "15741COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45703720",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "O-CEI 2nd OPEN CALL FOR UPTAKE PROJECTS",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "O-CEI 2nd OPEN CALL FOR UPTAKE PROJECTS",
+   "accessRestriction": false,
+   "checksum": "A88F0AE4042958502C9A44DC3676CAC36A187BBB3AB9FD5591489351CBC50AD1",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-12T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p class=\"ql-align-justify\">Submissions must be carried out by the Coordinator of a Consortium composed up to 2 entities. The application must be in English, and all mandatory sections must be completed.</p><p class=\"ql-align-justify\">A maximum of two proposals per entity will be allowed, always conditioned that they are conducted by different teams within the organisation.</p><p class=\"ql-align-justify\">The link for submission is here: https://opportunities.getonepass.eu/open-opportunities/o-cei/2nd-opencall</p><p>For further information, see the ‘<a href=\"https://docs.google.com/document/d/1oWKqQO3i0QmAkjSNuVrE6NT-HPhpVxh0/edit?usp=drive_web&ouid=112624817733086052832&amp;rtpof=true\" rel=\"noopener noreferrer\" target=\"_blank\">Guide for Applicants</a>’.</p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>Two-entity consortia, including an SME, must replicate O-CEI methods through large-scale pilots addressing one of four challenges: blackouts, supply-chain disruption, DLT or open-source virtualisation/home energy management. Proposals need available data and infrastructure, a blueprint and layout using an O-CEI orchestrator, market feasibility, cross-pilot exchange and benchmarking. </p><p>For more information, consult <strong>Guide for Applicants</strong> and <strong>Technical Guidelines.</strong></p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "Piloting emerging Smart IoT Platforms and decentralized intelligence (IA)"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "A88F0AE4042958502C9A44DC3676CAC36A187BBB3AB9FD5591489351CBC50AD1"
+    ],
+    "duration": [
+     "11 months"
+    ],
+    "destinationDetails": [
+     "<p class=\"ql-align-justify\">Submissions must be carried out by the Coordinator of a Consortium composed up to 2 entities. The application must be in English, and all mandatory sections must be completed.</p><p class=\"ql-align-justify\">A maximum of two proposals per entity will be allowed, always conditioned that they are conducted by different teams within the organisation.</p><p class=\"ql-align-justify\">The link for submission is here: https://opportunities.getonepass.eu/open-opportunities/o-cei/2nd-opencall</p><p>For further information, see the ‘<a href=\"https://docs.google.com/document/d/1oWKqQO3i0QmAkjSNuVrE6NT-HPhpVxh0/edit?usp=drive_web&ouid=112624817733086052832&amp;rtpof=true\" rel=\"noopener noreferrer\" target=\"_blank\">Guide for Applicants</a>’.</p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "45703720"
+    ],
+    "callccm2Id": [
+     "15741"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "15741COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "O-CEI"
+    ],
+    "callTitle": [
+     "O-CEI 2nd OPEN CALL FOR UPTAKE PROJECTS"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "1600000"
+    ],
+    "identifier": [
+     "HORIZON-CL4-2024-DATA-01-03"
+    ],
+    "furtherInformation": [
+     "<p>OC website: https://opportunities.getonepass.eu/open-opportunities/o-cei/2nd-opencall</p><p>OC contact address: <a href=\"mailto:oc-office@o-cei.eu\" rel=\"noopener noreferrer\" target=\"_blank\">oc-office@o-cei.eu</a></p><p>Project website: <a href=\"https://o-cei.eu/\" rel=\"noopener noreferrer\" target=\"_blank\">https://o-cei.eu/</a></p>"
+    ],
+    "caName": [
+     "O-CEI 2nd OPEN CALL FOR UPTAKE PROJECTS"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-09T11:34:00.837+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-14T17:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-09T11:34:38.971+0100"
+    ],
+    "closingDate": [
+     "2026-11-09T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45703720"
+    ],
+    "es_Combine": [
+     "2"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45703720"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-09T11:34:38.963+0100"
+    ],
+    "projectName": [
+     "Open CloudEdgeIoT Platform Uptake in Large Scale Cross-Domain Pilots"
+    ],
+    "projectId": [
+     "101189589"
+    ],
+    "startDate": [
+     "2026-11-12T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "Piloting emerging Smart IoT Platforms and decentralized intelligence (IA). Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45703720"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17281COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "First Open Call",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "First Open Call",
+   "accessRestriction": false,
+   "checksum": "BA31503A2DF1296AAD62F9DEF621859EE7B393C86C063180C089E4FAEC0228B3",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-12T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p><strong>About</strong></p><p><strong>NASCHA is an EU I3 project</strong> advancing renewable hydrogen technologies in<strong> Croatia, Slovenia and Friuli Venezia Giulia</strong>.</p><p>Its <strong>five pilots</strong> address sustainable irrigation, urban energy storage, island resilience, flexible refuelling and composite hydrogen storage. </p><p>Through cascade funding, NASCHA supports eligible SMEs and start-ups in<strong> testing and validating innovative solutions</strong>, filling value-chain gaps and enabling market uptake.</p><p>Applications must be submitted in English. </p><p><strong>Info: <a href=\"http://www.nascha.eu\" rel=\"noopener noreferrer\" target=\"_blank\">www.nascha.eu</a></strong></p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>Funded sub-projects may<strong> last up to 9 months.</strong> </p><p>NASCHA supports SME-led testing, <strong>validation and demonstration of innovative hydrogen solutions, value-chain integration, gap filling, and replication in new sectors</strong>. </p><p><strong>Eligible activitie</strong>s include prototyping, system integration, technical optimisation, safety and certification, market analysis and business-model development. </p><p>Applicants must clearly address relevant technological or operational challenges identified in <strong>Annex 1 – Technical Specifications</strong>.</p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "Interregional Innovation Investments Strand 2a"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "BA31503A2DF1296AAD62F9DEF621859EE7B393C86C063180C089E4FAEC0228B3"
+    ],
+    "duration": [
+     "6-9 months"
+    ],
+    "destinationDetails": [
+     "<p><strong>About</strong></p><p><strong>NASCHA is an EU I3 project</strong> advancing renewable hydrogen technologies in<strong> Croatia, Slovenia and Friuli Venezia Giulia</strong>.</p><p>Its <strong>five pilots</strong> address sustainable irrigation, urban energy storage, island resilience, flexible refuelling and composite hydrogen storage. </p><p>Through cascade funding, NASCHA supports eligible SMEs and start-ups in<strong> testing and validating innovative solutions</strong>, filling value-chain gaps and enabling market uptake.</p><p>Applications must be submitted in English. </p><p><strong>Info: <a href=\"http://www.nascha.eu\" rel=\"noopener noreferrer\" target=\"_blank\">www.nascha.eu</a></strong></p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "46827222"
+    ],
+    "callccm2Id": [
+     "17281"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17281COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "NASCHA"
+    ],
+    "callTitle": [
+     "First Open Call"
+    ],
+    "frameworkProgramme": [
+     "44416173"
+    ],
+    "budget": [
+     "600000"
+    ],
+    "identifier": [
+     "I3-2024-INV2a"
+    ],
+    "furtherInformation": [
+     "<p>Eligible applicants are SMEs established in the specified regions of <strong>Slovenia, Croatia, Italy, Portugal, Spain, Belgium, France, Greece, Bulgaria, Romania, Hungary, Slovakia, Poland, Czechia, Lithuania and Latvia</strong>. </p><p>The full list of eligible regions is provided in the NASCHA Open Call. </p><p>SMEs may <strong>apply individually or in consortia of up to three</strong>, provided all members meet the eligibility criteria. Funding: <strong>up to EUR 60,000 per SME or EUR 180,000 per consortium</strong>. </p><p><strong>First Open Call budget: EUR 600,000.</strong></p>"
+    ],
+    "caName": [
+     "First Open Call"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-12T11:28:27.404+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-18T23:59:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-12T11:28:27.404+0100"
+    ],
+    "closingDate": [
+     "2026-11-12T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222"
+    ],
+    "es_Combine": [
+     "1"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-12T11:28:27.398+0100"
+    ],
+    "projectName": [
+     "NORTH ADRIATIC SMART COMMUNITIES HYDROGEN ACCELERATOR"
+    ],
+    "projectId": [
+     "101228139"
+    ],
+    "startDate": [
+     "2026-11-12T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "Interregional Innovation Investments Strand 2a. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46827222"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "16941COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47374969",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "INTEGRATION OF INNOVATIVE OCEAN SOLUTIONS INTO EDITO",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "INTEGRATION OF INNOVATIVE OCEAN SOLUTIONS INTO EDITO",
+   "accessRestriction": false,
+   "checksum": "6FC875C7394EDB5C5E44B471138CD0423BE3800BA3D4F73BB35289DDEA300CFB",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p><em>The assessment panel will rate all eligible proposals, taking into account the excellence, impact, implementation, usability, stakeholder engagement, and the added value of integrating the proposal to EDITO. The evaluation panel will establish a ranking list. All applicants will be informed of the funding decision, and feedback will be provided to unsuccessful applicants.</em> </p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>The call is structured in <strong>seven thematic lots</strong> designed to support European ocean priorities, including the EU Mission “Restore our Ocean and Waters”, the EU Ocean Pact, or the EU Green Deal. The maximum budget is €700,000. An indicative budget of €100,000 is available for each lot. Multiple proposals may be selected within the same lot, and applicants should request funding that is proportionate to the proposed work. Ambitious proposals are encouraged with duly justified funding. </p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "EU Public Infrastructure for the European Digital Twin Ocean, phase 2"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "6FC875C7394EDB5C5E44B471138CD0423BE3800BA3D4F73BB35289DDEA300CFB"
+    ],
+    "duration": [
+     "12 months"
+    ],
+    "destinationDetails": [
+     "<p><em>The assessment panel will rate all eligible proposals, taking into account the excellence, impact, implementation, usability, stakeholder engagement, and the added value of integrating the proposal to EDITO. The evaluation panel will establish a ranking list. All applicants will be informed of the funding decision, and feedback will be provided to unsuccessful applicants.</em> </p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "47374969"
+    ],
+    "callccm2Id": [
+     "16941"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "16941COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "EDITO 2"
+    ],
+    "callTitle": [
+     "INTEGRATION OF INNOVATIVE OCEAN SOLUTIONS INTO EDITO"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "700000"
+    ],
+    "identifier": [
+     "HORIZON-MISS-2024-OCEAN-IBA"
+    ],
+    "furtherInformation": [
+     "<p>This second call for proposals focuses on the integration of innovative digital ocean solutions into the EDITO ecosystem. Eligible solutions may include digital ocean applications, reusable models, workflows, APIs, dashboards, decision-support tools or high-value datasets addressing key ocean and coastal challenges. Further information at <u> https://www.edito.eu/news/edito-announces-call-for-funding-2-apply-soon/ </u></p>"
+    ],
+    "caName": [
+     "INTEGRATION OF INNOVATIVE OCEAN SOLUTIONS INTO EDITO"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-06T19:01:02.121+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-29T17:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-06T19:01:02.121+0100"
+    ],
+    "closingDate": [
+     "2026-11-06T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47374969"
+    ],
+    "es_Combine": [
+     "2"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47374969"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-06T19:01:02.114+0100"
+    ],
+    "projectName": [
+     "EUropean DIgital Twin Ocean phase 2"
+    ],
+    "projectId": [
+     "101227771"
+    ],
+    "startDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "EU Public Infrastructure for the European Digital Twin Ocean, phase 2. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47374969"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "16621COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45114064",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "Skills4Deca –  RTU 1st Scholarship Call",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "Skills4Deca –  RTU 1st Scholarship Call",
+   "accessRestriction": false,
+   "checksum": "4D618F4017874DD34EA94C95D983F64E8D394C70B70EB60491D43FCFC920B7F8",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p>Information is published on www.skills4deca.eu and on <a href=\"http://www.rtu.lv\" rel=\"noopener noreferrer\" target=\"_blank\">www.rtu.lv</a>. For EU/DEP eligible-country students. Applicants can apply by submitting an application electronically in Latvian or English. Applicants must score at least 11/15 and meet the minimum scores for each criterion.</p><p>For questions, the main contact is Guna Bebre (guna.bebre@rtu.lv)</p><p class=\"ql-align-justify\">The Scholarship Award Committee will make a decision within 10 working days after the application deadline.</p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p class=\"ql-align-justify\">The Skills4Deca scholarship supports completion of three e-courses (3 ECTS) on building energy simulation, insulated envelopes and residential renovation, plus full participation in a three-day hackathon. Up to 40 recipients may receive EUR 2,000 gross each: EUR 1,000 after completing at least 25% of the e-course workload and EUR 1,000 after completing all required activities. Payments are subject to verified results and the scholarship agreement.</p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "Specialised education programmes or modules in key capacity areas"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "4D618F4017874DD34EA94C95D983F64E8D394C70B70EB60491D43FCFC920B7F8"
+    ],
+    "duration": [
+     "01.02.2027 – 01.05.2027"
+    ],
+    "destinationDetails": [
+     "<p>Information is published on www.skills4deca.eu and on <a href=\"http://www.rtu.lv\" rel=\"noopener noreferrer\" target=\"_blank\">www.rtu.lv</a>. For EU/DEP eligible-country students. Applicants can apply by submitting an application electronically in Latvian or English. Applicants must score at least 11/15 and meet the minimum scores for each criterion.</p><p>For questions, the main contact is Guna Bebre (guna.bebre@rtu.lv)</p><p class=\"ql-align-justify\">The Scholarship Award Committee will make a decision within 10 working days after the application deadline.</p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "45114064"
+    ],
+    "callccm2Id": [
+     "16621"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "16621COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "Skills4Deca"
+    ],
+    "callTitle": [
+     "Skills4Deca –  RTU 1st Scholarship Call"
+    ],
+    "frameworkProgramme": [
+     "43152860"
+    ],
+    "budget": [
+     "80000"
+    ],
+    "identifier": [
+     "DIGITAL-2022-SKILLS-03-SPECIALISED-EDU"
+    ],
+    "furtherInformation": [
+     "<p>This call and the financial support provided through it are NOT an EU action. The call is launched solely by RTU, which provides the support in its own name and under its own responsibility, including drafting the call and selecting beneficiaries. Its publication on the EU F&T Portal is for information purposes only and shall not be construed as approval of its content or conditions by the EU authorities, or as a waiver of RTU’s responsibility.</p>"
+    ],
+    "caName": [
+     "Skills4Deca –  RTU 1st Scholarship Call"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-05T10:17:18.951+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-10T18:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-05T10:17:18.951+0100"
+    ],
+    "closingDate": [
+     "2026-11-05T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45114064"
+    ],
+    "es_Combine": [
+     "2"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45114064"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-05T10:17:18.945+0100"
+    ],
+    "projectName": [
+     "Housing Decarbonisation Skills for Climate, Health and Jobs"
+    ],
+    "projectId": [
+     "101123311"
+    ],
+    "startDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "Specialised education programmes or modules in key capacity areas. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45114064"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17243COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46950864",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "Open Call 4 - Short Term and Long Term Funding to support ICT standardisation",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "Open Call 4 - Short Term and Long Term Funding to support ICT standardisation",
+   "accessRestriction": false,
+   "checksum": "89FCC47636FA8AAD3FA6F277373CF83AA4AFA45B04574B3D307F46D2FE460D2D",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p>StandICT.eu will run 6 Open Call cycles. Each call will be open for 60 days. At the end of the sixty-day period all proposals received through TRUST-GRANTS™ platform will be screened for eligibility, evaluated by an external pool of evaluators (EPE), scored, and ranked for funding.</p><p>This process takes approximately 35 days, at the end of which all applicants shall be notified with the result of the evaluation process and provided with access to a Consensus Report compiled by the EPE.</p><p><br></p><p><br></p><p><br></p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "Facilitate the engagement in global ICT standardisation development (CSA)"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "89FCC47636FA8AAD3FA6F277373CF83AA4AFA45B04574B3D307F46D2FE460D2D"
+    ],
+    "duration": [],
+    "destinationDetails": [
+     "<p>StandICT.eu will run 6 Open Call cycles. Each call will be open for 60 days. At the end of the sixty-day period all proposals received through TRUST-GRANTS™ platform will be screened for eligibility, evaluated by an external pool of evaluators (EPE), scored, and ranked for funding.</p><p>This process takes approximately 35 days, at the end of which all applicants shall be notified with the result of the evaluation process and provided with access to a Consensus Report compiled by the EPE.</p><p><br></p><p><br></p><p><br></p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "46950864"
+    ],
+    "callccm2Id": [
+     "17243"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17243COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "StandICT.eu 2029"
+    ],
+    "callTitle": [
+     "Open Call 4 - Short Term and Long Term Funding to support ICT standardisation"
+    ],
+    "frameworkProgramme": [
+     "43108390"
+    ],
+    "budget": [
+     "650000"
+    ],
+    "identifier": [
+     "HORIZON-CL4-2024-HUMAN-03-04"
+    ],
+    "furtherInformation": [
+     "<p>For Open Call 4, the following priority topics have been identified:</p><p>Applications on Data economy, Cloud and Edge Computing, Data Interoperability, in particular contributing to the following SDOs: ETSI TC DATA, CEN/CLC JTC25, ISO/IEC JTC1 SC38.</p><p>More information, guidelines and application form are available here:</p><p>https://standict.eu/open-call/open-call-4</p>"
+    ],
+    "caName": [
+     "Open Call 4 - Short Term and Long Term Funding to support ICT standardisation"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-09T16:46:03.408+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-08T17:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-09T16:46:20.991+0100"
+    ],
+    "closingDate": [
+     "2026-11-09T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46950864"
+    ],
+    "es_Combine": [
+     "1"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46950864"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-09T16:46:20.984+0100"
+    ],
+    "projectName": [
+     "ICT Standardisation Observatory and Support Facility in Europe"
+    ],
+    "projectId": [
+     "101213612"
+    ],
+    "startDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "Facilitate the engagement in global ICT standardisation development (CSA). Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/46950864"
+  },
+  {
+   "apiVersion": "2.159",
+   "reference": "17241COMPETITIVE_CALLen",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47790029",
+   "contentType": "text/plain",
+   "language": "en",
+   "databaseLabel": "SEDIA",
+   "database": "SEDIA",
+   "summary": "D-STORM FSTP Call 1 - Loitering Munitions & UCAS: Use Cases, Scenarios and CONOPS",
+   "weight": 0.0,
+   "groupById": "1",
+   "content": "D-STORM FSTP Call 1 - Loitering Munitions & UCAS: Use Cases, Scenarios and CONOPS",
+   "accessRestriction": false,
+   "checksum": "0ED8FEA1D6FFE367BA44220B2DF8B4CA9E57C29F720C8E270E4BFAB1038E9F32",
+   "metadata": {
+    "es_SortDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "beneficiaryAdministration": [
+     "<p>Apply at <a href=\"https://dstorm-fstp-call1.evalato.com/\" rel=\"noopener noreferrer\" target=\"_blank\">https://dstorm-fstp-call1.evalato.com/</a> by 11 January 2027, 11:00 CET. Updates and resubmissions are allowed until the deadline; only the latest submitted version is evaluated. Following completeness, eligibility and ownership/control checks, at least two evaluators assess eligible applications against operational experience, technical impact and delivery/feasibility. Applications meeting the thresholds are ranked for selection. Call documents: <a href=\"https://urls.fr/KeLSNW\" rel=\"noopener noreferrer\" target=\"_blank\">https://urls.fr/KeLSNW</a></p>"
+    ],
+    "sortStatus": [
+     "1"
+    ],
+    "description": [
+     "<p>Provide first-hand or well-substantiated operational insights and lessons learned on Loitering Munitions and UCAS, particularly from the Ukrainian conflict. Contributions include structured recommendations, questionnaires, interviews and participation in a D-STORM workshop. These inputs will inform the consortium's work on use cases, scenarios, concepts of operations (CONOPS) and high-level requirements.</p>"
+    ],
+    "language": [
+     "en"
+    ],
+    "title": [
+     "Drone-based affordable mass munitions"
+    ],
+    "type": [
+     "8"
+    ],
+    "esST_checksum": [
+     "0ED8FEA1D6FFE367BA44220B2DF8B4CA9E57C29F720C8E270E4BFAB1038E9F32"
+    ],
+    "duration": [
+     "Up to 4 weeks"
+    ],
+    "destinationDetails": [
+     "<p>Apply at <a href=\"https://dstorm-fstp-call1.evalato.com/\" rel=\"noopener noreferrer\" target=\"_blank\">https://dstorm-fstp-call1.evalato.com/</a> by 11 January 2027, 11:00 CET. Updates and resubmissions are allowed until the deadline; only the latest submitted version is evaluated. Following completeness, eligibility and ownership/control checks, at least two evaluators assess eligible applications against operational experience, technical impact and delivery/feasibility. Applications meeting the thresholds are ranked for selection. Call documents: <a href=\"https://urls.fr/KeLSNW\" rel=\"noopener noreferrer\" target=\"_blank\">https://urls.fr/KeLSNW</a></p>"
+    ],
+    "esST_FileName": [
+     "file.txt"
+    ],
+    "ccm2Id": [
+     "47790029"
+    ],
+    "callccm2Id": [
+     "17241"
+    ],
+    "DATASOURCE": [
+     "SEDIA"
+    ],
+    "REFERENCE": [
+     "17241COMPETITIVE_CALLen"
+    ],
+    "projectAcronym": [
+     "D-STORM"
+    ],
+    "callTitle": [
+     "D-STORM FSTP Call 1 - Loitering Munitions & UCAS: Use Cases, Scenarios and CONOPS"
+    ],
+    "frameworkProgramme": [
+     "44181033"
+    ],
+    "budget": [
+     "90000"
+    ],
+    "identifier": [
+     "EDF-2025-DA-SI-GROUND-DAMM"
+    ],
+    "furtherInformation": [
+     "<p>The call primarily targets SMEs and start-ups established in EU Member States, Norway or Ukraine.</p><p>Selected recipients will receive up to EUR 10,000 for their contribution and benefit from technical guidance, consortium expertise, targeted mentoring and exchanges with European defence stakeholders.</p><p>Enquiries: <a href=\"mailto:dstorm-fstp@erdyn.fr\" rel=\"noopener noreferrer\" target=\"_blank\">dstorm-fstp@erdyn.fr</a></p>"
+    ],
+    "caName": [
+     "D-STORM FSTP Call 1 - Loitering Munitions & UCAS: Use Cases, Scenarios and CONOPS"
+    ],
+    "es_ContentType": [
+     "text/plain"
+    ],
+    "esDA_FirstIngestDate": [
+     "2026-11-12T15:39:01.828+0100"
+    ],
+    "programmePeriod": [
+     "2021 - 2027"
+    ],
+    "deadlineDate": [
+     "2027-01-11T11:00:00.000+0000"
+    ],
+    "esDA_IngestDate": [
+     "2026-11-12T15:39:31.252+0100"
+    ],
+    "closingDate": [
+     "2026-11-12T00:00:00Z"
+    ],
+    "url": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47790029"
+    ],
+    "es_Combine": [
+     "1"
+    ],
+    "esST_URL": [
+     "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47790029"
+    ],
+    "esDA_QueueDate": [
+     "2026-11-12T15:39:31.245+0100"
+    ],
+    "projectName": [
+     "Drone-based Scalable Tactical Operations Responsive Munitions"
+    ],
+    "projectId": [
+     "101301002"
+    ],
+    "startDate": [
+     "2026-11-09T00:00:00.000+0000"
+    ],
+    "deadlineModel": [
+     "single-stage"
+    ],
+    "status": [
+     "31094502"
+    ]
+   },
+   "enrichedMetadata": {},
+   "children": [],
+   "highlightedFragments": [],
+   "citation": "Drone-based affordable mass munitions. Available at: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/47790029"
+  }
+ ],
+ "warnings": []
+}

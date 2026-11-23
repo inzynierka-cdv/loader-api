@@ -1,0 +1,71 @@
+source: portal
+format: html
+raw_table: raw.portal_call
+raw_mode: jsonb
+# One landed file is the HTML partial returned by GetNabory: ten calls per page. Ingest asks the portal only
+# for calls open to micro, small and medium enterprises (filter 3756=657), so every call here is for SMEs.
+parser:
+  items: "ul#applications-list > li"
+  fields:
+    href: { select: "a.title", attr: href }
+    tytul: { select: "a.title" }
+    status: { select: ".status" }
+    program_dzialanie: { select: "div.info" }
+    termin: { select: ".date" }
+core:
+  - table: core.nabor
+    from: "$.records[*]"
+    key: [numer_naboru]
+    map:
+      tytul: "@.tytul"
+      identyfikator: "@.href"
+      sciezka: "@.href"
+      program: "@.program_dzialanie"
+      dzialanie: "@.program_dzialanie"
+      status_zrodla: "@.status"
+      nabor_od: "@.termin"
+      nabor_do: "@.termin"
+      ostatni_run_id: "$.file.run_id"
+      ostatnio_widziany: "$.file.landed_at"
+    constants:
+      zrodlo: portal
+      instytucja_nazwa: Fundusze Europejskie (portal MFiPR)
+      dla_sme: true
+      dla_sme_zrodlo: filtr_zrodla
+    clean:
+      tytul: [text]
+      # /nabory/229-start-ups-are-us-branza-smart-city-1/ -> 229-start-ups-are-us-branza-smart-city-1
+      identyfikator: [{ regex_extract: { pattern: "/nabory/([^/]+)" } }]
+      sciezka: [text]
+      # "FENG 2.29": programme and measure number
+      program: [{ regex_extract: { pattern: "^(\\S+)" } }]
+      dzialanie: [{ regex_extract: { pattern: "^\\S+\\s+(\\S+)" } }]
+      nabor_od: [{ pl_range: { part: start } }]
+      # The portal never gives a coarse period, so `termin_przyblizony` keeps its default (false)
+      nabor_do: [{ pl_range: { part: end } }]
+      ostatni_run_id: [text]
+      ostatnio_widziany: [date]
+    value_maps:
+      status_zrodla:
+        from_column: status_zrodla
+        default: nieznany
+        values:
+          Planowany: zapowiedziany
+          Aktualny: otwarty
+          Zakończony: zamkniety
+    derive:
+      numer_naboru: { format: "portal:{identyfikator}" }
+      url: { format: "https://www.funduszeunijne.gov.pl{sciezka}", then: [url] }
+      url_kanoniczny: { format: "https://www.funduszeunijne.gov.pl{sciezka}", then: [url] }
+    scratch: [sciezka]
+    required: [numer_naboru, identyfikator, tytul, url, ostatni_run_id, ostatnio_widziany]
+    checks:
+      - { column: nabor_do, gte_column: nabor_od }
+    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+    with_file_id: true
+    track_updated_at: true
+    dedup_in_file: true
+    max_reject_ratio: 0.2
+quality:
+  - min_rows: { core.nabor: 1 }
+marts: [mart_offers]

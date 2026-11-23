@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.registry import register_sources
 from app.db.session import get_db
-from app.subscriber import start_subscriber, stop_subscriber
+from app.subscriber import start_subscribers, stop_subscribers
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
 
@@ -19,9 +19,9 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(m
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     register_sources()
     with pubsub_v1.SubscriberClient() as client:
-        app.state.subscriber_future = start_subscriber(client)
+        app.state.subscriber_futures = start_subscribers(client)
         yield
-        stop_subscriber(app.state.subscriber_future)
+        stop_subscribers(app.state.subscriber_futures)
 
 
 app = FastAPI(title="Loader", lifespan=lifespan)
@@ -30,6 +30,6 @@ app = FastAPI(title="Loader", lifespan=lifespan)
 @app.get("/health")
 def health(request: Request, db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
     db.execute(text("SELECT 1"))
-    if request.app.state.subscriber_future.done():
+    if any(future.done() for future in request.app.state.subscriber_futures):
         raise HTTPException(status_code=503, detail="Pub/Sub subscriber is not running")
     return {"status": "ok"}

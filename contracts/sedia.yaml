@@ -1,0 +1,77 @@
+source: sedia
+format: json
+raw_table: raw.sedia_topic
+raw_mode: jsonb
+# One landed file is one page of the search API: {"results": [...], "totalResults": ...}
+parser:
+  records_path: "$.results[*]"
+core:
+  - table: core.nabor
+    from: "$.records[*]"
+    key: [numer_naboru]
+    map:
+      identyfikator: "@.metadata.identifier[0]"
+      tytul: ["@.metadata.title[0]", "@.summary"]
+      url: "@.url"
+      url_kanoniczny: "@.url"
+      program: "@.metadata.callTitle[0]"
+      dzialanie: "@.metadata.callIdentifier[0]"
+      nabor_od: "@.metadata.startDate[0]"
+      nabor_do: "@.metadata.deadlineDate[0]"
+      status_zrodla: "@.metadata.status[0]"
+      forma_wsparcia: "@.metadata.type[0]"
+      kwota_min: "@.metadata.budgetOverview[0]"
+      kwota_max: "@.metadata.budgetOverview[0]"
+      opis: "@.metadata.descriptionByte[0]"
+      ostatni_run_id: "$.file.run_id"
+      ostatnio_widziany: "$.file.landed_at"
+    constants:
+      zrodlo: sedia
+      instytucja_nazwa: Komisja Europejska
+      waluta: EUR
+    clean:
+      identyfikator: [text]
+      tytul: [text]
+      url: [url]
+      url_kanoniczny: [url]
+      program: [text]
+      dzialanie: [text]
+      nabor_od: [date]
+      nabor_do: [{date: {edge: end}}]
+      kwota_min:
+        - json_path: { expr: "$.budgetTopicActionMap.*[0].minContribution" }
+        - number
+      kwota_max:
+        - json_path: { expr: "$.budgetTopicActionMap.*[0].maxContribution" }
+        - number
+      opis: [strip_html, { truncate: { max_chars: 4000 } }]
+      ostatni_run_id: [text]
+      ostatnio_widziany: [date]
+    value_maps:
+      status_zrodla:
+        from_column: status_zrodla
+        default: nieznany
+        values:
+          "31094501": zapowiedziany
+          "31094502": otwarty
+          "31094503": zamkniety
+      forma_wsparcia:
+        from_column: forma_wsparcia
+        default: dotacja
+        values:
+          "1": dotacja
+          "8": grant_kaskadowy
+    derive:
+      numer_naboru: { format: "sedia:{identyfikator}" }
+    required: [numer_naboru, identyfikator, tytul, url, ostatni_run_id, ostatnio_widziany]
+    checks:
+      - { column: nabor_do, gte_column: nabor_od }
+      - { column: kwota_min, min: 0 }
+    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+    with_file_id: true
+    track_updated_at: true
+    dedup_in_file: true
+    max_reject_ratio: 0.2
+quality:
+  - min_rows: { core.nabor: 1 }
+marts: [mart_offers]

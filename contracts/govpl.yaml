@@ -1,0 +1,103 @@
+source: govpl
+format: html
+raw_table: raw.govpl_row
+raw_mode: jsonb
+# gov.pl pages keep their calls in tables. NFOŚiGW publishes a schedule with group headings (a row with the
+# priority number and name only); MRiRW publishes one row per voivodeship with the dates as running text.
+parser:
+  tables: table
+  layouts:
+    - name: nfosigw
+      required: [nr_pp, nazwa, data_od]
+      min_cells: 3
+      group_column: grupa
+      columns:
+        nr_pp: ["Nr PP"]
+        nazwa: ["Nazwa programu"]
+        tryb: ["Tryb naboru"]
+        data_od: ["Planowana data rozpoczęcia"]
+        data_do: ["Planowana data zakończenia"]
+        stan: ["Stan naboru"]
+        oznaczenie: ["Oznaczenie naboru"]
+        koordynator: ["Koordynator"]
+        uwagi: ["Uwagi"]
+    - name: mrirw
+      required: [wojewodztwo, termin]
+      min_cells: 2
+      columns:
+        wojewodztwo: ["Województwo"]
+        termin: ["Czas trwania naboru"]
+core:
+  - table: core.nabor
+    from: "$.records[*]"
+    key: [numer_naboru]
+    map:
+      identyfikator: ["@.oznaczenie", "@.nr_pp"]
+      tytul: "@.nazwa"
+      url: "@.link"
+      url_kanoniczny: "@.link"
+      program: "@.grupa"
+      dzialanie: "@.nr_pp"
+      region: "@.wojewodztwo"
+      typ_naboru: "@.tryb"
+      status_zrodla: "@.stan"
+      obszar: "@.uwagi"
+      nabor_od: ["@.data_od", "@.termin"]
+      nabor_do: ["@.data_do", "@.termin"]
+      termin_przyblizony: ["@.data_od", "@.termin"]
+      instytucja_nazwa: "@._layout"
+      wojewodztwo_tmp: "@.wojewodztwo"
+      termin_tmp: "@.termin"
+      ostatni_run_id: "$.file.run_id"
+      ostatnio_widziany: "$.file.landed_at"
+    constants:
+      zrodlo: govpl
+    clean:
+      identyfikator: [text]
+      # A trailing * points to a footnote and is not part of the name
+      tytul: [text, { regex_replace: { pattern: "\\s*\\*+$" } }]
+      url: [url]
+      url_kanoniczny: [url]
+      program: [text]
+      dzialanie: [text]
+      region: [title_case]
+      typ_naboru: [lower]
+      obszar: [{ truncate: { max_chars: 500 } }]
+      nabor_od: [{ pl_range: { part: start, period: start } }]
+      nabor_do: [{ pl_range: { part: end, period: end } }]
+      termin_przyblizony: [is_period, { default: { to: false } }]
+      wojewodztwo_tmp: [title_case]
+      termin_tmp: [text]
+      ostatni_run_id: [text]
+      ostatnio_widziany: [date]
+    value_maps:
+      instytucja_nazwa:
+        from_column: instytucja_nazwa
+        default: null
+        values:
+          nfosigw: Narodowy Fundusz Ochrony Środowiska i Gospodarki Wodnej
+          mrirw: Ministerstwo Rolnictwa i Rozwoju Wsi
+      status_zrodla:
+        from_column: status_zrodla
+        default: nieznany
+        values:
+          trwa nabór wniosków: otwarty
+          nabór planowany: zapowiedziany
+    derive:
+      tytul: { format: "Nabór wniosków – {wojewodztwo_tmp}", only_if_empty: true }
+      klucz_tmp: { hash: [instytucja_nazwa, identyfikator, wojewodztwo_tmp, tytul, termin_tmp] }
+      numer_naboru: { format: "govpl:{klucz_tmp}" }
+    scratch: [wojewodztwo_tmp, termin_tmp, klucz_tmp]
+    required: [numer_naboru, tytul, url, ostatni_run_id, ostatnio_widziany]
+    checks:
+      - { column: nabor_do, gte_column: nabor_od }
+    defaults:
+      url: "$.file.source_url"
+    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+    with_file_id: true
+    track_updated_at: true
+    dedup_in_file: true
+    max_reject_ratio: 0.3
+quality:
+  - min_rows: { core.nabor: 1 }
+marts: [mart_offers]
