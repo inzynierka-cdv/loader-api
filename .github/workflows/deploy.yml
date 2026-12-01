@@ -1,0 +1,19 @@
+# Push na main -> build obrazu, push do Artifact Registry, deploy na vm-loader.
+# Logika jest w repo deploy (wspolny workflow), tu tylko parametry.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # recznie, np. ponowny deploy / rollback ze starszego commita
+
+permissions:
+  contents: read
+  id-token: write # token OIDC dla Workload Identity Federation
+
+jobs:
+  deploy:
+    uses: inzynierka-cdv/deploy/.github/workflows/build-deploy.yml@main
+    with:
+      app: loader
+      vm: loader
