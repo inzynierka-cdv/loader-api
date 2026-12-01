@@ -1,0 +1,86 @@
+source: bzp
+format: json
+raw_table: raw.bzp_notice
+raw_mode: jsonb
+# One landed file is one page of notices: a JSON array
+core:
+  - table: core.przetarg
+    from: "$.records[*]"
+    key: [zrodlo, numer_ogloszenia]
+    map:
+      numer_ogloszenia: "@.noticeNumber"
+      numer_bzp: "@.bzpNumber"
+      tytul: "@.orderObject"
+      typ_ogloszenia: "@.noticeType"
+      rodzaj_zamowienia: "@.orderType"
+      zamawiajacy_nazwa: "@.organizationName"
+      zamawiajacy_nip: "@.organizationNationalId"
+      zamawiajacy_miasto: "@.organizationCity"
+      zamawiajacy_wojewodztwo: "@.organizationProvince"
+      zamawiajacy_kraj: "@.organizationCountry"
+      cpv_kody: "@.cpvCode"
+      cpv_glowny: "@.cpvCode"
+      data_publikacji: "@.publicationDate"
+      termin_skladania_ofert: "@.submittingOffersDate"
+      object_id: "@.objectId"
+      ostatni_run_id: "$.file.run_id"
+      ostatnio_widziany: "$.file.landed_at"
+    constants:
+      zrodlo: bzp
+    clean:
+      numer_ogloszenia: [text]
+      numer_bzp: [text]
+      tytul: [text]
+      typ_ogloszenia: [text]
+      zamawiajacy_nazwa: [text]
+      zamawiajacy_nip: [nip]
+      zamawiajacy_miasto: [text]
+      zamawiajacy_kraj: [upper]
+      cpv_kody: [cpv_codes]
+      cpv_glowny: [cpv_codes, first]
+      data_publikacji: [date]
+      termin_skladania_ofert: [date]
+      object_id: [text]
+      ostatni_run_id: [text]
+      ostatnio_widziany: [date]
+    value_maps:
+      rodzaj_zamowienia:
+        from_column: rodzaj_zamowienia
+        default: null
+        values:
+          Delivery: dostawy
+          Services: uslugi
+          Works: roboty_budowlane
+      # BZP writes the voivodeship as PL plus the ISO 3166-2:PL number
+      zamawiajacy_wojewodztwo:
+        from_column: zamawiajacy_wojewodztwo
+        default: null
+        values:
+          PL02: dolnośląskie
+          PL04: kujawsko-pomorskie
+          PL06: lubelskie
+          PL08: lubuskie
+          PL10: łódzkie
+          PL12: małopolskie
+          PL14: mazowieckie
+          PL16: opolskie
+          PL18: podkarpackie
+          PL20: podlaskie
+          PL22: pomorskie
+          PL24: śląskie
+          PL26: świętokrzyskie
+          PL28: warmińsko-mazurskie
+          PL30: wielkopolskie
+          PL32: zachodniopomorskie
+    derive:
+      url: { format: "https://ezamowienia.gov.pl/mo-client-board/bzp/notice-details/id/{object_id}" }
+    scratch: [object_id]
+    required: [numer_ogloszenia, tytul, ostatni_run_id, ostatnio_widziany]
+    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+    with_file_id: true
+    track_updated_at: true
+    dedup_in_file: true
+    max_reject_ratio: 0.2
+quality:
+  - min_rows: { core.przetarg: 1 }
+marts: [mart_tenders]
