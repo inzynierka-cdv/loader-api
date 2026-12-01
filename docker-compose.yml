@@ -8,6 +8,8 @@ x-loader: &loader
   environment:
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT}
+    # Locally the emulator has the commands subscription (init-emulators creates it); on the VM it stays off
+    PUBSUB_COMMANDS_SUBSCRIPTION: ${PUBSUB_COMMANDS_SUBSCRIPTION:-loader-commands}
     PUBSUB_EMULATOR_HOST: pubsub:8085
     STORAGE_EMULATOR_HOST: http://gcs:4443
   volumes:

@@ -14,6 +14,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Code baked into the image for the VM deploy; locally docker-compose.yml mounts the repo over /app anyway
+COPY . .
+
 USER app
 
 EXPOSE 8000
