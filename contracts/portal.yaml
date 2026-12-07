@@ -1,6 +1,6 @@
 source: portal
 format: html
-raw_table: raw.portal_call
+raw_table: bronze.portal_call
 raw_mode: jsonb
 # One landed file is the HTML partial returned by GetNabory: ten calls per page. Ingest asks the portal only
 # for calls open to micro, small and medium enterprises (filter 3756=657), so every call here is for SMEs.
@@ -8,64 +8,65 @@ parser:
   items: "ul#applications-list > li"
   fields:
     href: { select: "a.title", attr: href }
-    tytul: { select: "a.title" }
+    title: { select: "a.title" }
     status: { select: ".status" }
-    program_dzialanie: { select: "div.info" }
-    termin: { select: ".date" }
+    program_and_measure: { select: "div.info" }
+    period: { select: ".date" }
 core:
-  - table: core.nabor
+  - table: silver.call
     from: "$.records[*]"
-    key: [numer_naboru]
+    key: [call_number]
+    event_time: last_seen_at
     map:
-      tytul: "@.tytul"
-      identyfikator: "@.href"
-      sciezka: "@.href"
-      program: "@.program_dzialanie"
-      dzialanie: "@.program_dzialanie"
-      status_zrodla: "@.status"
-      nabor_od: "@.termin"
-      nabor_do: "@.termin"
-      ostatni_run_id: "$.file.run_id"
-      ostatnio_widziany: "$.file.landed_at"
+      title: "@.title"
+      external_id: "@.href"
+      call_path: "@.href"
+      program: "@.program_and_measure"
+      measure: "@.program_and_measure"
+      source_status: "@.status"
+      opens_at: "@.period"
+      closes_at: "@.period"
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
     constants:
-      zrodlo: portal
-      instytucja_nazwa: Fundusze Europejskie (portal MFiPR)
-      dla_sme: true
-      dla_sme_zrodlo: filtr_zrodla
+      source: portal
+      institution_name: Fundusze Europejskie (portal MFiPR)
+      for_sme: true
+      for_sme_origin: source_filter
     clean:
-      tytul: [text]
+      title: [text]
       # /nabory/229-start-ups-are-us-branza-smart-city-1/ -> 229-start-ups-are-us-branza-smart-city-1
-      identyfikator: [{ regex_extract: { pattern: "/nabory/([^/]+)" } }]
-      sciezka: [text]
+      external_id: [{ regex_extract: { pattern: "/nabory/([^/]+)" } }]
+      call_path: [text]
       # "FENG 2.29": programme and measure number
       program: [{ regex_extract: { pattern: "^(\\S+)" } }]
-      dzialanie: [{ regex_extract: { pattern: "^\\S+\\s+(\\S+)" } }]
-      nabor_od: [{ pl_range: { part: start } }]
-      # The portal never gives a coarse period, so `termin_przyblizony` keeps its default (false)
-      nabor_do: [{ pl_range: { part: end } }]
-      ostatni_run_id: [text]
-      ostatnio_widziany: [date]
+      measure: [{ regex_extract: { pattern: "^\\S+\\s+(\\S+)" } }]
+      opens_at: [{ pl_range: { part: start } }]
+      # The portal never gives a coarse period, so `approximate_deadline` keeps its default (false)
+      closes_at: [{ pl_range: { part: end } }]
+      last_run_id: [text]
+      last_seen_at: [date]
     value_maps:
-      status_zrodla:
-        from_column: status_zrodla
-        default: nieznany
+      source_status:
+        from_column: source_status
+        default: unknown
         values:
-          Planowany: zapowiedziany
-          Aktualny: otwarty
-          Zakończony: zamkniety
+          Planowany: announced
+          Aktualny: open
+          Zakończony: closed
     derive:
-      numer_naboru: { format: "portal:{identyfikator}" }
-      url: { format: "https://www.funduszeunijne.gov.pl{sciezka}", then: [url] }
-      url_kanoniczny: { format: "https://www.funduszeunijne.gov.pl{sciezka}", then: [url] }
-    scratch: [sciezka]
-    required: [numer_naboru, identyfikator, tytul, url, ostatni_run_id, ostatnio_widziany]
+      call_number: { format: "portal:{external_id}" }
+      url: { format: "https://www.funduszeunijne.gov.pl{call_path}", then: [url] }
+      canonical_url: { format: "https://www.funduszeunijne.gov.pl{call_path}", then: [url] }
+    scratch: [call_path]
+    required: [call_number, external_id, title, url, last_run_id, last_seen_at]
     checks:
-      - { column: nabor_do, gte_column: nabor_od }
-    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+      - { column: closes_at, gte_column: opens_at }
+    row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true
     dedup_in_file: true
     max_reject_ratio: 0.2
 quality:
-  - min_rows: { core.nabor: 1 }
-marts: [mart_offers]
+  - min_rows: { silver.call: 1 }
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]

@@ -1,77 +1,78 @@
 source: sedia
 format: json
-raw_table: raw.sedia_topic
+raw_table: bronze.sedia_topic
 raw_mode: jsonb
 # One landed file is one page of the search API: {"results": [...], "totalResults": ...}
 parser:
   records_path: "$.results[*]"
 core:
-  - table: core.nabor
+  - table: silver.call
     from: "$.records[*]"
-    key: [numer_naboru]
+    key: [call_number]
+    event_time: last_seen_at
     map:
-      identyfikator: "@.metadata.identifier[0]"
-      tytul: ["@.metadata.title[0]", "@.summary"]
+      external_id: "@.metadata.identifier[0]"
+      title: ["@.metadata.title[0]", "@.summary"]
       url: "@.url"
-      url_kanoniczny: "@.url"
+      canonical_url: "@.url"
       program: "@.metadata.callTitle[0]"
-      dzialanie: "@.metadata.callIdentifier[0]"
-      nabor_od: "@.metadata.startDate[0]"
-      nabor_do: "@.metadata.deadlineDate[0]"
-      status_zrodla: "@.metadata.status[0]"
-      forma_wsparcia: "@.metadata.type[0]"
-      kwota_min: "@.metadata.budgetOverview[0]"
-      kwota_max: "@.metadata.budgetOverview[0]"
-      opis: "@.metadata.descriptionByte[0]"
-      ostatni_run_id: "$.file.run_id"
-      ostatnio_widziany: "$.file.landed_at"
+      measure: "@.metadata.callIdentifier[0]"
+      opens_at: "@.metadata.startDate[0]"
+      closes_at: "@.metadata.deadlineDate[0]"
+      source_status: "@.metadata.status[0]"
+      support_form: "@.metadata.type[0]"
+      amount_min: "@.metadata.budgetOverview[0]"
+      amount_max: "@.metadata.budgetOverview[0]"
+      description: "@.metadata.descriptionByte[0]"
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
     constants:
-      zrodlo: sedia
-      instytucja_nazwa: Komisja Europejska
-      waluta: EUR
+      source: sedia
+      institution_name: Komisja Europejska
+      currency: EUR
     clean:
-      identyfikator: [text]
-      tytul: [text]
+      external_id: [text]
+      title: [text]
       url: [url]
-      url_kanoniczny: [url]
+      canonical_url: [url]
       program: [text]
-      dzialanie: [text]
-      nabor_od: [date]
-      nabor_do: [{date: {edge: end}}]
-      kwota_min:
+      measure: [text]
+      opens_at: [date]
+      closes_at: [{date: {edge: end}}]
+      amount_min:
         - json_path: { expr: "$.budgetTopicActionMap.*[0].minContribution" }
         - number
-      kwota_max:
+      amount_max:
         - json_path: { expr: "$.budgetTopicActionMap.*[0].maxContribution" }
         - number
-      opis: [strip_html, { truncate: { max_chars: 4000 } }]
-      ostatni_run_id: [text]
-      ostatnio_widziany: [date]
+      description: [strip_html, { truncate: { max_chars: 4000 } }]
+      last_run_id: [text]
+      last_seen_at: [date]
     value_maps:
-      status_zrodla:
-        from_column: status_zrodla
-        default: nieznany
+      source_status:
+        from_column: source_status
+        default: unknown
         values:
-          "31094501": zapowiedziany
-          "31094502": otwarty
-          "31094503": zamkniety
-      forma_wsparcia:
-        from_column: forma_wsparcia
-        default: dotacja
+          "31094501": announced
+          "31094502": open
+          "31094503": closed
+      support_form:
+        from_column: support_form
+        default: grant
         values:
-          "1": dotacja
-          "8": grant_kaskadowy
+          "1": grant
+          "8": cascade_grant
     derive:
-      numer_naboru: { format: "sedia:{identyfikator}" }
-    required: [numer_naboru, identyfikator, tytul, url, ostatni_run_id, ostatnio_widziany]
+      call_number: { format: "sedia:{external_id}" }
+    required: [call_number, external_id, title, url, last_run_id, last_seen_at]
     checks:
-      - { column: nabor_do, gte_column: nabor_od }
-      - { column: kwota_min, min: 0 }
-    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+      - { column: closes_at, gte_column: opens_at }
+      - { column: amount_min, min: 0 }
+    row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true
     dedup_in_file: true
     max_reject_ratio: 0.2
 quality:
-  - min_rows: { core.nabor: 1 }
-marts: [mart_offers]
+  - min_rows: { silver.call: 1 }
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]

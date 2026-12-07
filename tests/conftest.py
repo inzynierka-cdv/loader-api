@@ -44,12 +44,22 @@ def conn() -> Iterator[Connection]:
 def land(conn: Connection) -> Callable[..., int]:
     """`land(contract, fixture_name_or_bytes, run_id=..., landed_at=...)`: register a file, parse it and merge it."""
 
+    # The dev database may already store a later observation of the same key. The first load of a source
+    # in a test hides those rows; the rollback puts them back. A later load in the same test must not.
+    cleared: set[str] = set()
+
     def _land(
         contract: Contract,
         content: str | bytes,
         run_id: str = "run-1",
         landed_at: str = "2026-11-22T12:00:00+00:00",
     ) -> int:
+        if contract.source not in cleared:
+            for spec in contract.core:
+                source = spec.constants.get("source")
+                if source:
+                    conn.execute(text(f"DELETE FROM {spec.table} WHERE source = :source"), {"source": source})
+            cleared.add(contract.source)
         data = fixture_bytes(content) if isinstance(content, str) else content
         file_id = conn.execute(
             text(

@@ -33,21 +33,21 @@ CREATE TABLE ops.runs (
 );
 CREATE INDEX ON ops.runs (kind, started_at DESC);
 
-CREATE SCHEMA IF NOT EXISTS marts;
+CREATE SCHEMA IF NOT EXISTS gold;
 
 -- Every raw table has the same shape: the record as jsonb plus where it came from
 CREATE FUNCTION ops.create_raw_table(table_name text) RETURNS void
 LANGUAGE plpgsql AS $$
 BEGIN
-    EXECUTE 'CREATE TABLE raw.' || quote_ident(table_name) || ' ('
+    EXECUTE 'CREATE TABLE bronze.' || quote_ident(table_name) || ' ('
         || '_file_id bigint NOT NULL REFERENCES ops.files (id), '
         || '_row_num integer NOT NULL, '
         || '_ingested_at timestamptz NOT NULL DEFAULT now(), '
         || 'payload jsonb NOT NULL, '
         || 'PRIMARY KEY (_ingested_at, _file_id, _row_num)'
         || ') PARTITION BY RANGE (_ingested_at)';
-    EXECUTE 'CREATE TABLE raw.' || quote_ident(table_name || '_default')
-        || ' PARTITION OF raw.' || quote_ident(table_name) || ' DEFAULT';
-    EXECUTE 'CREATE INDEX ON raw.' || quote_ident(table_name) || ' (_file_id)';
+    EXECUTE 'CREATE TABLE bronze.' || quote_ident(table_name || '_default')
+        || ' PARTITION OF bronze.' || quote_ident(table_name) || ' DEFAULT';
+    EXECUTE 'CREATE INDEX ON bronze.' || quote_ident(table_name) || ' (_file_id)';
 END
 $$;

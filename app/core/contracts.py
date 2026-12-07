@@ -49,6 +49,8 @@ class TableSpec(StrictModel):
     map: dict[str, str | list[str]]
     key: list[str] = []
     load_mode: Literal["upsert", "snapshot_scoped", "scd2", "insert_if_new"] = "upsert"
+    # Observation time of the row. An older file must not overwrite a newer one.
+    event_time: str | None = None
     scope: list[str] = []
     scd2: Scd2 | None = None
     constants: dict[str, Any] = {}
@@ -165,6 +167,19 @@ def _check_spec(spec: TableSpec) -> None:
         validate_steps(spec.table, column, steps)
     for column, rule in spec.derive.items():
         validate_steps(spec.table, column, rule.get("then", []))
+    _check_event_time(spec, columns)
+
+
+def _check_event_time(spec: TableSpec, columns: set[str]) -> None:
+    """upsert, snapshot and SCD2 need a clock; insert_if_new never overwrites, so it has none."""
+    if spec.load_mode == "insert_if_new":
+        if spec.event_time:
+            raise ValueError(f"{spec.table}: insert_if_new does not take event_time")
+        return
+    if not spec.event_time:
+        raise ValueError(f"{spec.table}: {spec.load_mode} needs event_time")
+    if spec.event_time not in columns:
+        raise ValueError(f"{spec.table}: event_time {spec.event_time!r} is not a column of the table spec")
 
 
 def load_contracts(directory: Path = CONTRACTS_DIR) -> dict[str, Contract]:

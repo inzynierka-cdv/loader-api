@@ -1,44 +1,45 @@
 source: ted
 format: json
-raw_table: raw.ted_notice
+raw_table: bronze.ted_notice
 raw_mode: jsonb
 # One landed file is one page of the search API: {"notices": [...], "iterationNextToken": ...}
 parser:
   records_path: "$.notices[*]"
 core:
-  - table: core.przetarg
+  - table: silver.tender
     from: "$.records[*]"
-    key: [zrodlo, numer_ogloszenia]
+    key: [source, notice_number]
+    event_time: last_seen_at
     map:
-      numer_ogloszenia: '@."publication-number"'
+      notice_number: '@."publication-number"'
       # Notices carry the title in the languages of the buyer; Polish first, then English, then any
-      tytul: ['@."title-proc"', '@."notice-title"']
-      zamawiajacy_nazwa: '@."buyer-name"'
-      zamawiajacy_kraj: '@."buyer-country"'
-      miejsce_wykonania: '@."place-of-performance"'
-      data_publikacji: '@."publication-date"'
-      termin_skladania_ofert: '@."deadline-receipt-request"'
-      ostatni_run_id: "$.file.run_id"
-      ostatnio_widziany: "$.file.landed_at"
+      title: ['@."title-proc"', '@."notice-title"']
+      buyer_name: '@."buyer-name"'
+      buyer_country: '@."buyer-country"'
+      performance_places: '@."place-of-performance"'
+      published_at: '@."publication-date"'
+      submission_deadline: '@."deadline-receipt-request"'
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
     constants:
-      zrodlo: ted
+      source: ted
     clean:
-      numer_ogloszenia: [text]
-      tytul: [{ first_text: { prefer: [pol, eng] } }, text]
-      zamawiajacy_nazwa: [{ first_text: { prefer: [pol, eng] } }]
-      zamawiajacy_kraj: [first, upper]
-      data_publikacji: [first, date]
-      termin_skladania_ofert: [first, date]
-      ostatni_run_id: [text]
-      ostatnio_widziany: [date]
+      notice_number: [text]
+      title: [{ first_text: { prefer: [pol, eng] } }, text]
+      buyer_name: [{ first_text: { prefer: [pol, eng] } }]
+      buyer_country: [first, upper]
+      published_at: [first, date]
+      submission_deadline: [first, date]
+      last_run_id: [text]
+      last_seen_at: [date]
     derive:
-      url: { format: "https://ted.europa.eu/en/notice/-/detail/{numer_ogloszenia}" }
-    required: [numer_ogloszenia, tytul, ostatni_run_id, ostatnio_widziany]
-    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+      url: { format: "https://ted.europa.eu/en/notice/-/detail/{notice_number}" }
+    required: [notice_number, title, last_run_id, last_seen_at]
+    row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true
     dedup_in_file: true
     max_reject_ratio: 0.2
 quality:
-  - min_rows: { core.przetarg: 1 }
+  - min_rows: { silver.tender: 1 }
 marts: [mart_tenders]

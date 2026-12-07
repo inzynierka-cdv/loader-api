@@ -1,0 +1,87 @@
+source: parp_calls
+format: json
+raw_table: bronze.parp_calls_manifest
+raw_mode: jsonb
+accept_manifest_versions: [1]
+core:
+  - table: silver.call
+    key: [call_number]
+    event_time: last_seen_at
+    from: "$"
+    map:
+      call_number: "$.key.call_number"
+      institution_code: "$.key.institution"
+      slug: "$.key.slug"
+      url: "$.url"
+      title: "$.call.title"
+      opens_at: "$.call.opens_at"
+      closes_at: "$.call.closes_at"
+      budget_pln: "$.call.budget_pln"
+      html_gcs_path: "$.html_gcs_path"
+      last_run_id: "$.run_id"
+      last_seen_at: "$.fetched_at"
+    constants: { source: parp_calls }
+    row_hash_exclude: [last_run_id, last_seen_at]
+    with_file_id: true
+    track_updated_at: true
+  - table: silver.document
+    key: [call_number, section, title]
+    from: "$.documents[*]"
+    load_mode: snapshot_scoped
+    scope: [call_number]
+    event_time: last_seen_at
+    map:
+      call_number: "$.key.call_number"
+      section: "@.section"
+      title: "@.title"
+      current_url: "@.url"
+      current_sha256: "@.sha256"
+      download_status: "@.status"
+      error: "@.error"
+      first_seen_at: "$.fetched_at"
+      last_seen_at: "$.fetched_at"
+    constants: { is_active: true }
+    value_maps:
+      doc_type:
+        from_column: title
+        default: other
+        values:
+          "Regulamin wyboru projektów": rules
+          "Kryteria wyboru projektów": selection_criteria
+          "Wzór wniosku o dofinansowanie": application_template
+          "Model finansowy": financial_model
+          "Wzór umowy o dofinansowanie": funding_agreement
+    row_hash_exclude: [first_seen_at, last_seen_at]
+    insert_only: [first_seen_at]
+    keep_if_null: [current_sha256]
+  - table: silver.document_version
+    from: "$.documents[?(@.status=='ok')]"
+    load_mode: scd2
+    scd2: { slot: [call_number, section, title], version_key: sha256 }
+    event_time: valid_from
+    map:
+      call_number: "$.key.call_number"
+      section: "@.section"
+      title: "@.title"
+      sha256: "@.sha256"
+      url: "@.url"
+      content_type: "@.content_type"
+      size_bytes: "@.size_bytes"
+      gcs_path: "@.gcs_path"
+      valid_from: "$.fetched_at"
+  - table: silver.announcement
+    key: [call_number, url]
+    from: "$.announcements[*]"
+    load_mode: insert_if_new
+    map:
+      call_number: "$.key.call_number"
+      url: "@.url"
+      published_on: "@.published_on"
+      title: "@.title"
+      first_seen_at: "$.fetched_at"
+quality:
+  - not_null: [call_number]
+  - regex: { call_number: '^[A-Z]+\.\d{2}\.\d{2}-IP\.\d{2}-\d{3}/\d{2}$' }
+  - min_rows: { silver.document: 1 }
+  - max_drop_ratio: { silver.document: 0.5 }
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]

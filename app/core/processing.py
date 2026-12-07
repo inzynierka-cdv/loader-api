@@ -11,7 +11,7 @@ from sqlalchemy import Connection, text
 from app.core.cleaning import CleanError, apply_steps, derive_value
 from app.core.contracts import Contract, TableSpec
 from app.core.db_load import insert_rejected, load_raw
-from app.core.load_modes import apply_load_mode
+from app.core.load_modes import apply_load_mode, scope_is_stale
 
 Row = dict[str, Any]
 
@@ -169,6 +169,12 @@ def check_quality(conn: Connection, contract: Contract, rows_by_table: dict[str,
 
 def _check_drop_ratio(conn: Connection, spec: TableSpec, rows: list[Row], ratio: float) -> None:
     if not rows:
+        return
+    # A smaller older snapshot is not a real drop; the newer one already won
+    same_scope = rows
+    if spec.scope:
+        same_scope = [row for row in rows if all(row[column] == rows[0][column] for column in spec.scope)]
+    if scope_is_stale(conn, spec, same_scope):
         return
     condition = " AND ".join(f"{column} = :{column}" for column in spec.scope)
     active = conn.execute(

@@ -1,53 +1,53 @@
--- core.nabor was built for PARP manifests. The other grant sources share it, so the PARP-only
+-- silver.call was built for PARP manifests. The other grant sources share it, so the PARP-only
 -- assumptions go: the institution is a free name unless the source knows the code.
-ALTER TABLE core.nabor ALTER COLUMN instytucja_kod DROP NOT NULL;
+ALTER TABLE silver.call ALTER COLUMN institution_code DROP NOT NULL;
 
-ALTER TABLE core.nabor
-    ADD COLUMN identyfikator       text,
-    ADD COLUMN instytucja_nazwa    text,
+ALTER TABLE silver.call
+    ADD COLUMN external_id       text,
+    ADD COLUMN institution_name    text,
     ADD COLUMN region              text,
-    ADD COLUMN typ_naboru          text,
-    ADD COLUMN status_zrodla       text,
-    ADD COLUMN opis                text,
-    ADD COLUMN kwota_min           numeric(18,2),
-    ADD COLUMN kwota_max           numeric(18,2),
-    ADD COLUMN waluta              char(3) NOT NULL DEFAULT 'PLN',
-    -- Only a quarter was given (`IV kwartał 2026`); nabor_od and nabor_do are the edges of that quarter
-    ADD COLUMN termin_przyblizony  boolean NOT NULL DEFAULT false,
-    -- NULL means the source does not say. dla_sme_zrodlo tells whether the value is a source filter,
+    ADD COLUMN call_type          text,
+    ADD COLUMN source_status       text,
+    ADD COLUMN description                text,
+    ADD COLUMN amount_min           numeric(18,2),
+    ADD COLUMN amount_max           numeric(18,2),
+    ADD COLUMN currency              char(3) NOT NULL DEFAULT 'PLN',
+    -- Only a quarter was given (`IV kwartał 2026`); opens_at and closes_at are the edges of that quarter
+    ADD COLUMN approximate_deadline  boolean NOT NULL DEFAULT false,
+    -- NULL means the source does not say. for_sme_origin tells whether the value is a source filter,
     -- a column of the source or a guess.
-    ADD COLUMN dla_sme             boolean,
-    ADD COLUMN dla_sme_zrodlo      text CHECK (dla_sme_zrodlo IN ('filtr_zrodla', 'kolumna', 'heurystyka')),
+    ADD COLUMN for_sme             boolean,
+    ADD COLUMN for_sme_origin      text CHECK (for_sme_origin IN ('source_filter', 'column', 'heuristic')),
     -- Canonical link, the key for finding the same call in more than one source
-    ADD COLUMN url_kanoniczny      text;
+    ADD COLUMN canonical_url      text;
 
-CREATE INDEX ON core.nabor (url_kanoniczny) WHERE url_kanoniczny IS NOT NULL;
-CREATE INDEX ON core.nabor (zrodlo);
+CREATE INDEX ON silver.call (canonical_url) WHERE canonical_url IS NOT NULL;
+CREATE INDEX ON silver.call (source);
 
-CREATE TABLE core.przetarg (
-    zrodlo                  text        NOT NULL,
-    numer_ogloszenia        text        NOT NULL,
-    numer_bzp               text,
-    tytul                   text        NOT NULL,
-    typ_ogloszenia          text,
-    rodzaj_zamowienia       text,
-    zamawiajacy_nazwa       text,
-    zamawiajacy_nip         char(10),
-    zamawiajacy_miasto      text,
-    zamawiajacy_wojewodztwo text,
-    zamawiajacy_kraj        text,
-    cpv_kody                text[],
-    cpv_glowny              text,
-    miejsce_wykonania       text[],
-    data_publikacji         timestamptz,
-    termin_skladania_ofert  timestamptz,
+CREATE TABLE silver.tender (
+    source                  text        NOT NULL,
+    notice_number        text        NOT NULL,
+    bzp_number               text,
+    title                   text        NOT NULL,
+    notice_type          text,
+    order_kind       text,
+    buyer_name       text,
+    buyer_nip         char(10),
+    buyer_city      text,
+    buyer_voivodeship text,
+    buyer_country        text,
+    cpv_codes                text[],
+    main_cpv              text,
+    performance_places       text[],
+    published_at         timestamptz,
+    submission_deadline  timestamptz,
     url                     text,
-    ostatni_run_id          text        NOT NULL,
-    ostatnio_widziany       timestamptz NOT NULL,
+    last_run_id          text        NOT NULL,
+    last_seen_at       timestamptz NOT NULL,
     _file_id                bigint      NOT NULL REFERENCES ops.files (id),
     _row_hash               text        NOT NULL,
     _updated_at             timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (zrodlo, numer_ogloszenia)
+    PRIMARY KEY (source, notice_number)
 );
-CREATE INDEX ON core.przetarg (termin_skladania_ofert);
-CREATE INDEX ON core.przetarg USING brin (data_publikacji);
+CREATE INDEX ON silver.tender (submission_deadline);
+CREATE INDEX ON silver.tender USING brin (published_at);

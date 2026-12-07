@@ -1,107 +1,108 @@
 source: feng
 format: xlsx
-raw_table: raw.feng_row
+raw_table: bronze.feng_row
 raw_mode: jsonb
 # Two schedules land under this source: the FENG call schedule (PARP, NCBR, BGK, FNP) and the grant schedule
 # of PAIH. They differ in header, so each has its own layout.
 parser:
   header_search_rows: 6
   layouts:
-    - name: harmonogram
-      required: [dzialanie, data_od]
+    - name: schedule
+      required: [measure, date_from]
       columns:
-        priorytet: ["Priorytet"]
-        dzialanie: ["Działanie"]
-        tytul: ["Tytuł naboru"]
-        typy_projektow: ["Typy projektów"]
-        wnioskodawcy: ["Wnioskodawcy"]
-        data_od: ["Data początkowa"]
-        data_do: ["Data końcowa"]
-        kwota: ["Kwota dofinansowania"]
-        obszar: ["Obszar geograficzny"]
-        instytucja: ["Instytucja przyjmująca"]
-        tryb: ["Sposób wyboru"]
+        priority: ["Priorytet"]
+        measure: ["Działanie"]
+        title: ["Tytuł naboru"]
+        project_types: ["Typy projektów"]
+        applicants: ["Wnioskodawcy"]
+        date_from: ["Data początkowa"]
+        date_to: ["Data końcowa"]
+        amount: ["Kwota dofinansowania"]
+        area: ["Obszar geograficzny"]
+        institution: ["Instytucja przyjmująca"]
+        mode: ["Sposób wyboru"]
         info: ["Informacje dodatkowe"]
     - name: paih
-      required: [tytul, identyfikator]
+      required: [title, external_id]
       columns:
-        instytucja: ["Instytucja organizująca"]
-        tytul: ["Nazwa projektu grantowego"]
-        identyfikator: ["Numer projektu"]
-        dzialanie: ["Działanie"]
-        wnioskodawcy: ["Wnioskodawcy"]
-        forma: ["Rodzaj wsparcia"]
-        typy_projektow: ["Typy projektów"]
-        kwota: ["Kwota naboru"]
-        data_od: ["Rozpoczęcie składania"]
-        data_do: ["Zakończenie składania"]
+        institution: ["Instytucja organizująca"]
+        title: ["Nazwa projektu grantowego"]
+        external_id: ["Numer projektu"]
+        measure: ["Działanie"]
+        applicants: ["Wnioskodawcy"]
+        form: ["Rodzaj wsparcia"]
+        project_types: ["Typy projektów"]
+        amount: ["Kwota naboru"]
+        date_from: ["Rozpoczęcie składania"]
+        date_to: ["Zakończenie składania"]
         link: ["link do naboru"]
         info: ["Informacje dodatkowe"]
 core:
-  - table: core.nabor
+  - table: silver.call
     from: "$.records[*]"
-    key: [numer_naboru]
+    key: [call_number]
+    event_time: last_seen_at
     map:
-      identyfikator: "@.identyfikator"
-      tytul: ["@.tytul", "@.dzialanie"]
+      external_id: "@.external_id"
+      title: ["@.title", "@.measure"]
       url: "@.link"
-      url_kanoniczny: "@.link"
-      program: "@.priorytet"
-      dzialanie: "@.dzialanie"
-      typ_naboru: "@.tryb"
-      instytucja_nazwa: "@.instytucja"
-      obszar: "@.obszar"
-      forma_wsparcia: "@.forma"
-      opis: "@.typy_projektow"
-      nabor_od: "@.data_od"
-      nabor_do: "@.data_do"
-      termin_przyblizony: "@.data_od"
-      budzet_pln: "@.kwota"
-      sme_heurystyka: "@.wnioskodawcy"
-      ostatni_run_id: "$.file.run_id"
-      ostatnio_widziany: "$.file.landed_at"
-      data_od_tekst: "@.data_od"
+      canonical_url: "@.link"
+      program: "@.priority"
+      measure: "@.measure"
+      call_type: "@.mode"
+      institution_name: "@.institution"
+      area: "@.area"
+      support_form: "@.form"
+      description: "@.project_types"
+      opens_at: "@.date_from"
+      closes_at: "@.date_to"
+      approximate_deadline: "@.date_from"
+      budget_pln: "@.amount"
+      sme_heuristic: "@.applicants"
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
+      date_from_text: "@.date_from"
     constants:
-      zrodlo: feng
+      source: feng
     clean:
-      identyfikator: [text]
-      tytul: [text]
+      external_id: [text]
+      title: [text]
       url: [url]
-      url_kanoniczny: [url]
+      canonical_url: [url]
       program: [text]
-      dzialanie: [text]
-      typ_naboru: [lower]
-      instytucja_nazwa: [text]
-      obszar: [text]
-      forma_wsparcia: [lower]
-      opis: [{ truncate: { max_chars: 4000 } }]
+      measure: [text]
+      call_type: [lower]
+      institution_name: [text]
+      area: [text]
+      support_form: [lower]
+      description: [{ truncate: { max_chars: 4000 } }]
       # "kwiecień 2027" and "II kwartał 2027" are kept as the edges of that month or quarter
-      nabor_od: [{ date: { period: start } }]
-      nabor_do: [{ date: { period: end } }]
-      termin_przyblizony: [is_period, { default: { to: false } }]
+      opens_at: [{ date: { period: start } }]
+      closes_at: [{ date: { period: end } }]
+      approximate_deadline: [is_period, { default: { to: false } }]
       # Cells hold `500000000`, `30 000 000`, `15 mln` or "Alokacja do późniejszego uszczegółowienia" (then NULL)
-      budzet_pln: [number]
-      sme_heurystyka: [{ matches: { pattern: "\\bMŚP\\b|mikro|małe|średnie", false_as_null: true } }]
-      ostatni_run_id: [text]
-      ostatnio_widziany: [date]
-      data_od_tekst: [text]
+      budget_pln: [number]
+      sme_heuristic: [{ matches: { pattern: "\\bMŚP\\b|mikro|małe|średnie", false_as_null: true } }]
+      last_run_id: [text]
+      last_seen_at: [date]
+      date_from_text: [text]
     derive:
-      klucz_tmp: { hash: [instytucja_nazwa, identyfikator, dzialanie, tytul, data_od_tekst] }
-      numer_naboru: { format: "feng:{klucz_tmp}" }
-      dla_sme_zrodlo: { if_set: sme_heurystyka, value: heurystyka }
-      dla_sme: { coalesce: [sme_heurystyka] }
-    scratch: [klucz_tmp, data_od_tekst, sme_heurystyka]
-    required: [numer_naboru, tytul, url, ostatni_run_id, ostatnio_widziany]
+      key_tmp: { hash: [institution_name, external_id, measure, title, date_from_text] }
+      call_number: { format: "feng:{key_tmp}" }
+      for_sme_origin: { if_set: sme_heuristic, value: heuristic }
+      for_sme: { coalesce: [sme_heuristic] }
+    scratch: [key_tmp, date_from_text, sme_heuristic]
+    required: [call_number, title, url, last_run_id, last_seen_at]
     checks:
-      - { column: nabor_do, gte_column: nabor_od }
-      - { column: budzet_pln, min: 0 }
+      - { column: closes_at, gte_column: opens_at }
+      - { column: budget_pln, min: 0 }
     defaults:
       url: "$.file.source_url"
-    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+    row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true
     dedup_in_file: true
     max_reject_ratio: 0.3
 quality:
-  - min_rows: { core.nabor: 1 }
-marts: [mart_offers]
+  - min_rows: { silver.call: 1 }
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]

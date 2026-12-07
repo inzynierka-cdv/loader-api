@@ -59,17 +59,17 @@ def raw_inserts(conn: Connection, rows: int) -> list[tuple[str, float]]:
     def per_row() -> None:
         for number, record in enumerate(records, start=1):
             conn.execute(
-                text("INSERT INTO raw.sedia_topic (_file_id, _row_num, payload) VALUES (:f, :n, CAST(:p AS jsonb))"),
+                text("INSERT INTO bronze.sedia_topic (_file_id, _row_num, payload) VALUES (:f, :n, CAST(:p AS jsonb))"),
                 {"f": file_id, "n": number, "p": json.dumps(record)},
             )
 
     def many() -> None:
         conn.execute(
-            text("INSERT INTO raw.sedia_topic (_file_id, _row_num, payload) VALUES (:f, :n, CAST(:p AS jsonb))"),
+            text("INSERT INTO bronze.sedia_topic (_file_id, _row_num, payload) VALUES (:f, :n, CAST(:p AS jsonb))"),
             [{"f": file_id, "n": n, "p": json.dumps(r)} for n, r in enumerate(records, start=1)],
         )
 
-    for label, function in (("INSERT per row", per_row), ("executemany", many), ("COPY", lambda: load_raw(conn, "raw.sedia_topic", file_id, records))):
+    for label, function in (("INSERT per row", per_row), ("executemany", many), ("COPY", lambda: load_raw(conn, "bronze.sedia_topic", file_id, records))):
         conn.exec_driver_sql("SAVEPOINT bench")
         results.append((label, timed(function) * 1000))
         conn.exec_driver_sql("ROLLBACK TO SAVEPOINT bench")
@@ -82,7 +82,7 @@ def synthetic_offers(rows: int, file_id: int) -> list[dict]:
     meta = {"run_id": "bench", "landed_at": "2026-11-22T12:00:00+00:00", "source_url": "https://example.test/b"}
     template = build_table(contract.core[0], {"file": meta, "records": records}, file_id).rows
     return [
-        {**template[i % len(template)], "numer_naboru": f"bench:{i}", "identyfikator": f"bench-{i}", "_file_id": file_id}
+        {**template[i % len(template)], "call_number": f"bench:{i}", "external_id": f"bench-{i}", "_file_id": file_id}
         for i in range(rows)
     ]
 
@@ -131,8 +131,8 @@ def mart_reads(conn: Connection, rows: int) -> list[tuple[str, float]]:
     file_id = new_file(conn)
     conn.execute(
         text(
-            "INSERT INTO core.nabor (numer_naboru, zrodlo, url, tytul, nabor_od, nabor_do, url_kanoniczny, "
-            "ostatni_run_id, ostatnio_widziany, _file_id, _row_hash, dla_sme) "
+            "INSERT INTO silver.call (call_number, source, url, title, opens_at, closes_at, canonical_url, "
+            "last_run_id, last_seen_at, _file_id, _row_hash, for_sme) "
             "SELECT 'bench:' || g, (ARRAY['xlsx','feng','govpl','sedia','portal'])[1 + g % 5], 'https://example.test/x', "
             "'Nabór ' || g, now() + (g % 400 - 200) * interval '1 day', now() + (g % 400 - 150) * interval '1 day', "
             "CASE WHEN g % 4 = 0 THEN 'https://example.test/' || (g / 2) END, 'bench', now(), :f, 'h', g % 3 = 0 "
@@ -140,18 +140,18 @@ def mart_reads(conn: Connection, rows: int) -> list[tuple[str, float]]:
         ),
         {"f": file_id, "n": rows},
     )
-    definition = conn.execute(text("SELECT pg_get_viewdef('marts.mart_offers'::regclass)")).scalar_one().rstrip(";")
-    filter_sql = "status = 'otwarty' AND nabor_do < now() + interval '30 days' ORDER BY nabor_do LIMIT 50"
-    results = [("Refresh the materialized view", timed(lambda: conn.exec_driver_sql("REFRESH MATERIALIZED VIEW marts.mart_offers")) * 1000)]
+    definition = conn.execute(text("SELECT pg_get_viewdef('gold.mart_offers'::regclass)")).scalar_one().rstrip(";")
+    filter_sql = "status = 'open' AND closes_at < now() + interval '30 days' ORDER BY closes_at LIMIT 50"
+    results = [("Refresh the materialized view", timed(lambda: conn.exec_driver_sql("REFRESH MATERIALIZED VIEW gold.mart_offers")) * 1000)]
     results.append(
         ("Query on the defining SELECT", median_ms(lambda: conn.exec_driver_sql(f"SELECT * FROM ({definition}) m WHERE {filter_sql}").all(), 5))
     )
     results.append(
-        ("Query on the materialized view", median_ms(lambda: conn.exec_driver_sql(f"SELECT * FROM marts.mart_offers WHERE {filter_sql}").all()))
+        ("Query on the materialized view", median_ms(lambda: conn.exec_driver_sql(f"SELECT * FROM gold.mart_offers WHERE {filter_sql}").all()))
     )
-    conn.exec_driver_sql("DROP INDEX marts.mart_offers_status_nabor_do_idx")
+    conn.exec_driver_sql("DROP INDEX gold.mart_offers_status_nabor_do_idx")
     results.append(
-        ("Same query without the (status, nabor_do) index", median_ms(lambda: conn.exec_driver_sql(f"SELECT * FROM marts.mart_offers WHERE {filter_sql}").all()))
+        ("Same query without the (status, closes_at) index", median_ms(lambda: conn.exec_driver_sql(f"SELECT * FROM gold.mart_offers WHERE {filter_sql}").all()))
     )
     return results
 
@@ -163,7 +163,7 @@ def main() -> None:
 
     sections = (
         ("Writing raw records", raw_inserts),
-        ("Merging into core.nabor", core_upserts),
+        ("Merging into silver.call", core_upserts),
         ("Reading the offers mart", mart_reads),
     )
     print(f"| Step ({args.rows} rows) | Time [ms] |\n|---|---:|")

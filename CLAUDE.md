@@ -24,11 +24,11 @@ Poza zakresem tego repo: `web` (frontend), `api` (backend aplikacji, podpisane U
 
 ## Stan obecny
 
-Działa ścieżka od pliku w `landing/` do `core` dla źródła `parp_nabory` (manifest JSON, `raw` jako `jsonb`, wspólny `core`). Reszta sekcji „Architektura docelowa” to plan: nie ma martów ani `refresh_marts`, statusu `PUBLISHED`, trybu passthrough, parserów innych niż JSON, `ops.rejected_rows` ani `ops.runs`.
+Działa ścieżka od pliku w `landing/` do `silver` dla źródła `parp_calls` (manifest JSON, `bronze` jako `jsonb`, wspólny `silver`). Reszta sekcji „Architektura docelowa” to plan: nie ma martów ani `refresh_marts`, statusu `PUBLISHED`, trybu passthrough, parserów innych niż JSON, `ops.rejected_rows` ani `ops.runs`.
 
 - `app/subscriber.py` działa w tym samym procesie co FastAPI, a startuje i zatrzymuje się w `lifespan` (`app/main.py`). Callback wykonuje się w wątku biblioteki, poza requestem, więc `Depends` tam nie działa. Sukces to ack, a wyjątek z handlera to nack. Wyjątek, który wyjdzie poza callback, zatrzymuje subscribera, a wtedy `/health` zwraca 503.
 - `app/handlers/new_file.py` prowadzi flow pliku: rejestracja w `ops.files`, pobranie z GCS, jedna transakcja z advisory lockiem, kwarantanna przy `RejectedFile`, `IntegrityError` i `DataError`. Inne wyjątki oznaczają błąd przejściowy i kończą się nackiem. Brak obiektu w buckecie to status `FAILED` i ack.
-- `app/core/processing.py` (`load_file`) zapisuje `raw`, buduje wiersze z kontraktu, sprawdza jakość i ustawia `CORE_MERGED`; działa na przekazanym połączeniu, bez commitu.
+- `app/core/processing.py` (`load_file`) zapisuje `bronze`, buduje wiersze z kontraktu, sprawdza jakość i ustawia `CORE_MERGED`; działa na przekazanym połączeniu, bez commitu.
 - `app/core/load_modes.py` zawiera generyczne tryby: `upsert`, `snapshot_scoped`, `scd2`, `insert_if_new`.
 - `contracts/*.yaml` opisuje źródła i jest walidowany przy starcie (`app/core/contracts.py`), więc literówka zatrzyma aplikację. Uvicorn nie obserwuje `contracts/`: po zmianie kontraktu zrestartuj `loader`.
 - Schemat bazy zmieniają pliki `sql/migrations/*.sql`, uruchamiane przez `scripts/migrate.py` w jednorazowym serwisie `migrate`. Nie ma Alembica, a `app/db/base.py` nie jest używany, bo loader pisze SQL-em. `get_db` z `app/db/session.py` służy tylko `/health`.
@@ -37,11 +37,11 @@ Działa ścieżka od pliku w `landing/` do `core` dla źródła `parp_nabory` (m
 
 - Retry policy i DLQ dla `loader-landing` w `scripts/init_emulators.py` i w `infra`. Bez tego wiadomość z ciągłym błędem wraca natychmiast i zalewa logi (zmierzone na emulatorze: 119 dostarczeń w 6 s; retry policy i DLQ działają na emulatorze).
 - Tryb passthrough: teraz plik bez kontraktu trafia do kwarantanny.
-- Partycje `raw`: teraz wszystko trafia do partycji `DEFAULT`.
+- Partycje `bronze`: teraz wszystko trafia do partycji `DEFAULT`.
 - `COPY` zamiast wierszy wstawianych pojedynczo, gdy dojdą większe pliki.
-- Starszy manifest, który dojdzie po nowszym, nadpisuje `core` i psuje daty SCD2; nie ma ochrony.
-- Hash, który wraca (A → B → A), otwiera stary wiersz w `core.dokument_wersja` ze starym `valid_from`, więc historia wersji nachodzi na siebie. Wynika to z klucza `(slot, sha256)`.
-- Pola `core.nabor` spoza manifestu v1 (np. `program`, `dla_kogo`) są puste.
+- Starszy manifest, który dojdzie po nowszym, nadpisuje `silver` i psuje daty SCD2; nie ma ochrony.
+- Hash, który wraca (A → B → A), otwiera stary wiersz w `silver.dokument_wersja` ze starym `valid_from`, więc historia wersji nachodzi na siebie. Wynika to z klucza `(slot, sha256)`.
+- Pola `silver.nabor` spoza manifestu v1 (np. `program`, `dla_kogo`) są puste.
 
 ## Komendy
 
@@ -53,9 +53,9 @@ docker compose up --build          # aplikacja na :8000, dokumentacja na /docs, 
 docker compose exec -it loader bash   # powłoka w kontenerze loadera, jako użytkownik `app` (nie root)
 docker compose exec -it postgres psql -U loader -d loader   # przy domyślnych wartościach z .env
 docker compose run --rm init-emulators   # odtwarza temat, subskrypcję i bucket po restarcie emulatora
-docker compose exec -it loader python -m scripts.upload_to_landing tests/fixtures/parp_nabory_sciezka_smart.json   # wrzuca plik i publikuje OBJECT_FINALIZE
+docker compose exec -it loader python -m scripts.upload_to_landing tests/fixtures/parp_calls_smart_path.json   # wrzuca plik i publikuje OBJECT_FINALIZE
 docker compose exec -it loader pytest   # wszystkie testy; wymagają działającej bazy i wszystko wycofują
-docker compose exec -it loader pytest tests/test_parp_nabory.py -k hash   # wybrane testy
+docker compose exec -it loader pytest tests/test_parp_calls.py -k hash   # wybrane testy
 ```
 
 Po zmianie `requirements.txt`, `APP_UID` lub `APP_GID` przebuduj obraz przez `docker compose up --build`. Zmiany w kodzie nie wymagają restartu: projekt jest zamontowany jako `/app`, a uvicorn przeładowuje się po zmianach w `app/`.
@@ -76,13 +76,13 @@ Wszystko na jednej VM, bez orkiestratora.
 - **Pub/Sub:** bucket publikuje `OBJECT_FINALIZE` na `landing-events`. Loader czyta subskrypcję `loader-landing` w trybie PULL (ack deadline 600 s, max 5 prób, DLQ `landing-events-dlq`, `max_messages = 2`).
 - **Cloud Scheduler:** co 15 min publikuje `{"cmd": "refresh_marts"}` na `loader-commands`.
 - **VM:** Compute Engine bez publicznego IP, `docker-compose` z kontenerami `postgres` i `loader` (jeden proces Pythona: subscriber Pub/Sub + FastAPI tylko z `GET /health`). Nocny `pg_dump` do bucketa, sekrety w Secret Manager, logi i alerty w Cloud Monitoring (Ops Agent).
-- **Schematy Postgresa** (w kodzie nie używamy nazw bronze/silver/gold):
-  - `raw`: dane 1:1 ze źródła jako tekst + `_file_id`, `_row_num`, `_ingested_at`, partycje po dacie wczytania.
-  - `core`: oczyszczone, typowane, bez logicznych duplikatów, upsert po kluczu, `_row_hash`.
-  - `marts`: widoki zmaterializowane pod pytania biznesowe; to z nich korzystają warstwy biznesowe.
+- **Schematy Postgresa** (bronze / silver / gold):
+  - `bronze`: dane 1:1 ze źródła jako tekst + `_file_id`, `_row_num`, `_ingested_at`, partycje po dacie wczytania.
+  - `silver`: oczyszczone, typowane, bez logicznych duplikatów, upsert po kluczu, `_row_hash`.
+  - `gold`: widoki zmaterializowane pod pytania biznesowe; to z nich korzystają warstwy biznesowe.
   - `ops`: metadane (`ops.files`, `ops.rejected_rows`, `ops.runs`).
 - **Statusy w `ops.files`:** `RECEIVED` → `CORE_MERGED` → `PUBLISHED`; boczne: `SKIPPED_DUPLICATE`, `QUARANTINED`, `FAILED`.
-- **Kontrakty:** `contracts/<źródło>.yaml` (format, tabele docelowe, klucz, tryb ładowania, reguły jakości, zależne marty). Brak kontraktu to docelowo tryb passthrough: wiersze do `raw.<źródło>` jako JSONB, bez kroku `core`. Z `ingest` łączy nas tylko nazwa źródła ze ścieżki w buckecie.
+- **Kontrakty:** `contracts/<źródło>.yaml` (format, tabele docelowe, klucz, tryb ładowania, reguły jakości, zależne marty). Brak kontraktu to docelowo tryb passthrough: wiersze do `bronze.<źródło>` jako JSONB, bez kroku `silver`. Z `ingest` łączy nas tylko nazwa źródła ze ścieżki w buckecie.
 - **Hybryda ETL/ELT:** Python robi logikę per wiersz i obsługę formatów, Postgres operacje na zbiorach (upsert, testy jakości, marty). SQL budujemy z kontraktu (`copy_sql()`, `upsert_sql()`), więc nowe źródło to nowy YAML, bez zmian w Pythonie.
 
 ### Flow jednego pliku (handler `new_file`)
@@ -92,7 +92,7 @@ register → download → load_contract → parse → write_raw → process → 
 1. `INSERT INTO ops.files … ON CONFLICT (path, generation) DO NOTHING`. Status końcowy: ack i koniec. Ten sam `sha256` pod inną ścieżką: `SKIPPED_DUPLICATE`.
 2. Parser wybierany po formacie (CSV/JSON/XLSX/XML), czytanie strumieniowe porcjami.
 3. Błąd strukturalny: kwarantanna (kopia + raport, `QUARANTINED`, ack, bo błąd jest deterministyczny). Złe pojedyncze wiersze: `ops.rejected_rows`; powyżej progu z kontraktu kwarantanna całego pliku.
-4. Jedna transakcja: `pg_advisory_xact_lock(hashtext(source))` → `COPY` do `raw` → processing w Pythonie (mapowanie, typy, normalizacja, walidacja, deduplikacja w pliku) → `COPY` do tymczasowej `staging` → `INSERT … SELECT … ON CONFLICT (klucz) DO UPDATE … WHERE _row_hash IS DISTINCT FROM EXCLUDED._row_hash` → testy jakości (wyjątek: ROLLBACK + kwarantanna) → `CORE_MERGED` → COMMIT → ack.
+4. Jedna transakcja: `pg_advisory_xact_lock(hashtext(source))` → `COPY` do `bronze` → processing w Pythonie (mapowanie, typy, normalizacja, walidacja, deduplikacja w pliku) → `COPY` do tymczasowej `staging` → `INSERT … SELECT … ON CONFLICT (klucz) DO UPDATE … WHERE _row_hash IS DISTINCT FROM EXCLUDED._row_hash` → testy jakości (wyjątek: ROLLBACK + kwarantanna) → `CORE_MERGED` → COMMIT → ack.
 5. `refresh_marts`: `pg_try_advisory_lock`, `REFRESH MATERIALIZED VIEW CONCURRENTLY` dla martów zależnych od źródeł, `PUBLISHED` dla plików z `merged_at <= t0`, wpis w `ops.runs`.
 
 Docelowy układ: `app/main.py`, `app/subscriber.py`, `app/handlers/{new_file,refresh_marts}.py`, `app/core/{registry,contracts,processing,db_load,quarantine}.py`, `app/core/parsers/`, `contracts/*.yaml`, `sql/marts/*.sql`, `tests/`.
@@ -100,8 +100,8 @@ Docelowy układ: `app/main.py`, `app/subscriber.py`, `app/handlers/{new_file,ref
 ### Niezmienniki
 
 - Idempotencja: ack dopiero po COMMIT, rejestr plików w `ops.files`.
-- `raw`, `core` i status pliku zmieniają się w jednej transakcji.
-- `raw` niczego nie poprawia, a landing jest niezmienny.
+- `bronze`, `silver` i status pliku zmieniają się w jednej transakcji.
+- `bronze` niczego nie poprawia, a landing jest niezmienny.
 - Logika per źródło tylko w YAML, nigdy `if source == ...`.
 - Advisory lock per źródło.
 - Brak publicznego IP i publicznego portu 5432.

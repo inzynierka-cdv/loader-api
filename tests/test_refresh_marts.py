@@ -52,12 +52,26 @@ def test_refresh_publishes_merged_files_and_records_the_run(merged_file: int, la
     result = handler.refresh_marts()
 
     assert result["status"] == "SUCCESS"
-    assert result["marts"] == ["mart_offers", "mart_tenders"]
+    assert result["marts"] == [
+        "mart_checklist",
+        "mart_criterion",
+        "mart_offer",
+        "mart_offer_history",
+        "mart_offers",
+        "mart_tenders",
+    ]
     assert status_of(merged_file) == "PUBLISHED"
     (run,) = runs_after(last_run_id)
     assert (run.kind, run.status) == ("refresh_marts", "SUCCESS")
     assert run.finished_at is not None
-    assert run.details["marts"] == ["mart_offers", "mart_tenders"]
+    assert run.details["marts"] == [
+        "mart_checklist",
+        "mart_criterion",
+        "mart_offer",
+        "mart_offer_history",
+        "mart_offers",
+        "mart_tenders",
+    ]
     assert run.details["files_published"] >= 1
 
 
@@ -116,13 +130,20 @@ def test_missing_mart_fails_the_run_and_publishes_nothing(
 
 
 def test_declared_marts_come_from_the_contracts() -> None:
-    assert handler.declared_marts() == ["mart_offers", "mart_tenders"]
+    assert handler.declared_marts() == [
+        "mart_checklist",
+        "mart_criterion",
+        "mart_offer",
+        "mart_offer_history",
+        "mart_offers",
+        "mart_tenders",
+    ]
 
 
 def test_mart_names_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.core.registry import CONTRACTS
 
-    monkeypatch.setattr(CONTRACTS["portal"], "marts", ["mart_offers; DROP TABLE core.nabor"])
+    monkeypatch.setattr(CONTRACTS["portal"], "marts", ["mart_offers; DROP TABLE silver.call"])
     with pytest.raises(ValueError, match="Invalid mart name"):
         handler.declared_marts()
 

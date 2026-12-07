@@ -1,6 +1,6 @@
 """Cleaning functions that contracts refer to by name.
 
-A contract lists steps per column (`clean: {nabor_od: [text, {date: {edge: start}}]}`); the steps run in order
+A contract lists steps per column (`clean: {opens_at: [text, {date: {edge: start}}]}`); the steps run in order
 and the output of one is the input of the next. A step never looks at which source the value came from:
 anything specific to a source belongs in the contract as an argument.
 

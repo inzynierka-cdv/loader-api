@@ -11,7 +11,7 @@ from app.config import settings
 def main() -> None:
     parser = argparse.ArgumentParser(description="Upload a file to landing/ and publish OBJECT_FINALIZE")
     parser.add_argument("file", type=Path)
-    parser.add_argument("--source", default="parp_nabory")
+    parser.add_argument("--source", default="parp_calls")
     args = parser.parse_args()
 
     if "PUBSUB_EMULATOR_HOST" not in os.environ or "STORAGE_EMULATOR_HOST" not in os.environ:

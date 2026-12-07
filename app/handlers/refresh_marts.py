@@ -63,15 +63,15 @@ def _refresh(conn: Connection) -> dict[str, Any]:
         refreshed = []
         for mart in declared_marts():
             populated = conn.execute(
-                text("SELECT ispopulated FROM pg_matviews WHERE schemaname = 'marts' AND matviewname = :name"),
+                text("SELECT ispopulated FROM pg_matviews WHERE schemaname = 'gold' AND matviewname = :name"),
                 {"name": mart},
             ).scalar_one_or_none()
             if populated is None:
                 # Publishing files that no mart includes would be a lie
-                raise RuntimeError(f"Mart marts.{mart} is declared in a contract but does not exist")
+                raise RuntimeError(f"Mart gold.{mart} is declared in a contract but does not exist")
             # CONCURRENTLY keeps readers working but needs a populated view
             mode = "CONCURRENTLY " if populated else ""
-            conn.exec_driver_sql(f"REFRESH MATERIALIZED VIEW {mode}marts.{mart}")
+            conn.exec_driver_sql(f"REFRESH MATERIALIZED VIEW {mode}gold.{mart}")
             refreshed.append(mart)
 
         published = conn.execute(
