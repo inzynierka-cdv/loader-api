@@ -1,52 +1,54 @@
 # Loader
 
-FastAPI + SQLAlchemy + PostgreSQL. Na razie tylko konfiguracja do lokalnego developmentu.
+FastAPI + SQLAlchemy + PostgreSQL. Local development only for now.
 
-## Uruchomienie
+## Run
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-- Aplikacja: http://localhost:8000
-- Dokumentacja: http://localhost:8000/docs
-- Postgres: `localhost:5432` (dane logowania w `.env`)
+- App: http://localhost:8000
+- API docs: http://localhost:8000/docs
+- Postgres: `localhost:5432` (credentials in `.env`)
 
-Katalog projektu jest zamontowany w kontenerze jako `/app`, a uvicorn działa z `--reload`,
-więc zmiany w kodzie są widoczne od razu. Po zmianie `requirements.txt` przebuduj obraz:
+The project directory is mounted in the container as `/app` and uvicorn runs with `--reload`,
+so code changes show up immediately. After changing `requirements.txt`, rebuild the image:
 `docker compose up --build`.
 
-## Emulatory i przetwarzanie plików
+## Emulators and file processing
 
-Lokalnie działają emulatory Pub/Sub i GCS, bez trwałego stanu. Temat, subskrypcję i bucket tworzy serwis `init-emulators` przy każdym `docker compose up`, a migracje uruchamia serwis `migrate`. Po restarcie samych emulatorów uruchom:
+Pub/Sub and GCS emulators run locally and do not keep state. The `init-emulators` service
+creates the topic, subscription, and bucket on every `docker compose up`. The `migrate`
+service applies SQL migrations. After restarting only the emulators, run:
 
 ```bash
 docker compose run --rm init-emulators
 ```
 
-Wrzucenie pliku do `landing/` i opublikowanie zdarzenia:
+Upload a file into `landing/` and publish the event:
 
 ```bash
-docker compose exec -it loader python -m scripts.upload_to_landing tests/fixtures/parp_nabory_sciezka_smart.json
+docker compose exec -it loader python -m scripts.upload_to_landing tests/fixtures/parp_calls_smart_path.json
 ```
 
-Wynik zobaczysz w `docker compose logs loader` oraz w tabelach `ops.files`, `raw.*` i `core.*`.
+Watch `docker compose logs loader` and the tables `ops.files`, `bronze.*`, and `silver.*`.
 
-## Testy
+## Tests
 
 ```bash
 docker compose exec -it loader pytest
 ```
 
-Testy działają na lokalnej bazie i wycofują swoje zmiany.
+Tests use the local database and roll back their changes.
 
-## Wejście do kontenera
+## Shell in the container
 
 ```bash
 docker compose exec -it loader bash
 ```
 
-Powłoka startuje jako użytkownik `app`. Jego UID/GID ustawiają `APP_UID` i `APP_GID` w `.env`
-(powinny odpowiadać wynikom `id -u` i `id -g`), dzięki czemu pliki tworzone w kontenerze
-należą do Ciebie na hoście. Po zmianie tych wartości przebuduj obraz.
+The shell starts as user `app`. Set `APP_UID` and `APP_GID` in `.env` to your host user
+(`id -u` and `id -g`) so files created in the container stay owned by you. Rebuild the image
+after changing those values.

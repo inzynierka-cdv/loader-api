@@ -1,107 +1,108 @@
 source: xlsx
 format: xlsx
-raw_table: raw.xlsx_row
+raw_table: bronze.xlsx_row
 raw_mode: jsonb
 # The MFiPR tables come in two shapes: national programmes (one sheet per kind of call) and regional
 # programmes (one sheet per voivodeship). The first layout whose required columns are in the header wins.
 parser:
   header_search_rows: 5
   layouts:
-    - name: krajowe
-      required: [nr_dzialania, nazwa, program, tryb, data_od]
+    - name: national
+      required: [measure_number, name, program, mode, date_from]
       columns:
-        nr_dzialania: ["Nr działania"]
-        nazwa: ["Nazwa działania"]
+        measure_number: ["Nr działania"]
+        name: ["Nazwa działania"]
         program: ["Program"]
-        tryb: ["Tryb naboru"]
-        data_od: ["Data rozpoczęcia"]
-        data_do: ["Data zakończenia"]
-        obszar: ["Obszar wsparcia"]
-        instytucja: ["Instytucja"]
-        budzet: ["Budżet konkursu"]
+        mode: ["Tryb naboru"]
+        date_from: ["Data rozpoczęcia"]
+        date_to: ["Data zakończenia"]
+        area: ["Obszar wsparcia"]
+        institution: ["Instytucja"]
+        budget: ["Budżet konkursu"]
         link: ["Link do naboru"]
-        grupa_docelowa: ["Grupa docelowa"]
-    - name: regionalne
-      required: [lp, nr_dzialania, nazwa, dla_przedsiebiorcow]
+        target_group: ["Grupa docelowa"]
+    - name: regional
+      required: [lp, measure_number, name, for_enterprises]
       sheet_column: region
-      constants: { program: Programy regionalne }
+      constants: { program: Regional programmes }
       columns:
         lp: ["Lp"]
-        nr_dzialania: ["Nr działania"]
-        nazwa: ["Nazwa działania"]
-        data_od: ["Data rozpoczęcia"]
-        data_do: ["Data zakończenia"]
-        instytucja: ["Instytucja"]
-        budzet: ["Budżet naboru"]
+        measure_number: ["Nr działania"]
+        name: ["Nazwa działania"]
+        date_from: ["Data rozpoczęcia"]
+        date_to: ["Data zakończenia"]
+        institution: ["Instytucja"]
+        budget: ["Budżet naboru"]
         link: ["Link do naboru"]
-        dla_przedsiebiorcow: ["Czy nabór jest dla przedsiębiorców"]
-        uwagi: ["Uwagi"]
+        for_enterprises: ["Czy nabór jest dla przedsiębiorców"]
+        notes: ["Uwagi"]
 core:
-  - table: core.nabor
+  - table: silver.call
     from: "$.records[*]"
-    key: [numer_naboru]
+    key: [call_number]
+    event_time: last_seen_at
     map:
-      identyfikator: "@.nr_dzialania"
-      tytul: "@.nazwa"
+      external_id: "@.measure_number"
+      title: "@.name"
       url: "@.link"
-      url_kanoniczny: "@.link"
+      canonical_url: "@.link"
       program: "@.program"
-      dzialanie: "@.nr_dzialania"
+      measure: "@.measure_number"
       region: "@.region"
-      typ_naboru: "@.tryb"
-      instytucja_nazwa: "@.instytucja"
-      obszar: "@.obszar"
-      nabor_od: "@.data_od"
-      nabor_do: "@.data_do"
-      termin_przyblizony: "@.data_od"
-      budzet_pln: "@.budzet"
-      dla_sme: "@.dla_przedsiebiorcow"
-      sme_heurystyka: "@.grupa_docelowa"
-      ostatni_run_id: "$.file.run_id"
-      ostatnio_widziany: "$.file.landed_at"
-      data_od_tekst: "@.data_od"
+      call_type: "@.mode"
+      institution_name: "@.institution"
+      area: "@.area"
+      opens_at: "@.date_from"
+      closes_at: "@.date_to"
+      approximate_deadline: "@.date_from"
+      budget_pln: "@.budget"
+      for_sme: "@.for_enterprises"
+      sme_heuristic: "@.target_group"
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
+      date_from_text: "@.date_from"
     constants:
-      zrodlo: xlsx
+      source: xlsx
     clean:
-      identyfikator: [text]
-      tytul: [text]
+      external_id: [text]
+      title: [text]
       # "Link zostanie opublikowany...", "Brak linku" and dates are not links: the clean URL is NULL
       url: [url]
-      url_kanoniczny: [url]
+      canonical_url: [url]
       program: [text]
-      dzialanie: [text]
+      measure: [text]
       region: [text]
-      typ_naboru: [lower]
-      instytucja_nazwa: [text]
-      obszar: [text]
-      # x as the edges of that quarter and flagged by termin_przyblizony
-      nabor_od: [{ date: { period: start } }]
-      nabor_do: [{ date: { period: end } }]
-      termin_przyblizony: [is_period, { default: { to: false } }]
+      call_type: [lower]
+      institution_name: [text]
+      area: [text]
+      # x as the edges of that quarter and flagged by approximate_deadline
+      opens_at: [{ date: { period: start } }]
+      closes_at: [{ date: { period: end } }]
+      approximate_deadline: [is_period, { default: { to: false } }]
       # The national tables give the budget in million zloty, some regional sheets the full amount
-      budzet_pln: [millions]
-      dla_sme: [bool_pl]
-      sme_heurystyka: [{ matches: { pattern: "\\bMŚP\\b|mikro|małe\\s+i\\s+średnie|przedsiębiorc|przedsiębiorstw", false_as_null: true } }]
-      ostatni_run_id: [text]
-      ostatnio_widziany: [date]
-      data_od_tekst: [text]
+      budget_pln: [millions]
+      for_sme: [bool_pl]
+      sme_heuristic: [{ matches: { pattern: "\\bMŚP\\b|mikro|małe\\s+i\\s+średnie|przedsiębiorc|przedsiębiorstw", false_as_null: true } }]
+      last_run_id: [text]
+      last_seen_at: [date]
+      date_from_text: [text]
     derive:
-      klucz_tmp: { hash: [program, identyfikator, tytul, instytucja_nazwa, region, data_od_tekst] }
-      numer_naboru: { format: "xlsx:{klucz_tmp}" }
-      dla_sme_zrodlo: { case: [{ if_set: dla_sme, value: kolumna }, { if_set: sme_heurystyka, value: heurystyka }] }
-      dla_sme: { coalesce: [dla_sme, sme_heurystyka] }
-    scratch: [klucz_tmp, data_od_tekst, sme_heurystyka]
-    required: [numer_naboru, tytul, url, ostatni_run_id, ostatnio_widziany]
+      key_tmp: { hash: [program, external_id, title, institution_name, region, date_from_text] }
+      call_number: { format: "xlsx:{key_tmp}" }
+      for_sme_origin: { case: [{ if_set: for_sme, value: column }, { if_set: sme_heuristic, value: heuristic }] }
+      for_sme: { coalesce: [for_sme, sme_heuristic] }
+    scratch: [key_tmp, date_from_text, sme_heuristic]
+    required: [call_number, title, url, last_run_id, last_seen_at]
     checks:
-      - { column: nabor_do, gte_column: nabor_od }
-      - { column: budzet_pln, min: 0 }
+      - { column: closes_at, gte_column: opens_at }
+      - { column: budget_pln, min: 0 }
     defaults:
       url: "$.file.source_url"
-    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+    row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true
     dedup_in_file: true
     max_reject_ratio: 0.3
 quality:
-  - min_rows: { core.nabor: 1 }
-marts: [mart_offers]
+  - min_rows: { silver.call: 1 }
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]

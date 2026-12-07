@@ -5,12 +5,12 @@ from typing import Any
 
 from sqlalchemy import Connection
 
-RAW_TABLE_PATTERN = r"raw\.[a-z][a-z0-9_]*"
+RAW_TABLE_PATTERN = r"bronze\.[a-z][a-z0-9_]*"
 
 
 def _check_table(name: str) -> None:
     if not re.fullmatch(RAW_TABLE_PATTERN, name):
-        raise ValueError(f"not a raw table name: {name!r}")
+        raise ValueError(f"not a bronze table name: {name!r}")
 
 
 def _dumps(payload: Any) -> str:

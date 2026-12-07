@@ -1,59 +1,60 @@
 source: bzp
 format: json
-raw_table: raw.bzp_notice
+raw_table: bronze.bzp_notice
 raw_mode: jsonb
 # One landed file is one page of notices: a JSON array
 core:
-  - table: core.przetarg
+  - table: silver.tender
     from: "$.records[*]"
-    key: [zrodlo, numer_ogloszenia]
+    key: [source, notice_number]
+    event_time: last_seen_at
     map:
-      numer_ogloszenia: "@.noticeNumber"
-      numer_bzp: "@.bzpNumber"
-      tytul: "@.orderObject"
-      typ_ogloszenia: "@.noticeType"
-      rodzaj_zamowienia: "@.orderType"
-      zamawiajacy_nazwa: "@.organizationName"
-      zamawiajacy_nip: "@.organizationNationalId"
-      zamawiajacy_miasto: "@.organizationCity"
-      zamawiajacy_wojewodztwo: "@.organizationProvince"
-      zamawiajacy_kraj: "@.organizationCountry"
-      cpv_kody: "@.cpvCode"
-      cpv_glowny: "@.cpvCode"
-      data_publikacji: "@.publicationDate"
-      termin_skladania_ofert: "@.submittingOffersDate"
+      notice_number: "@.noticeNumber"
+      bzp_number: "@.bzpNumber"
+      title: "@.orderObject"
+      notice_type: "@.noticeType"
+      order_kind: "@.orderType"
+      buyer_name: "@.organizationName"
+      buyer_nip: "@.organizationNationalId"
+      buyer_city: "@.organizationCity"
+      buyer_voivodeship: "@.organizationProvince"
+      buyer_country: "@.organizationCountry"
+      cpv_codes: "@.cpvCode"
+      main_cpv: "@.cpvCode"
+      published_at: "@.publicationDate"
+      submission_deadline: "@.submittingOffersDate"
       object_id: "@.objectId"
-      ostatni_run_id: "$.file.run_id"
-      ostatnio_widziany: "$.file.landed_at"
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
     constants:
-      zrodlo: bzp
+      source: bzp
     clean:
-      numer_ogloszenia: [text]
-      numer_bzp: [text]
-      tytul: [text]
-      typ_ogloszenia: [text]
-      zamawiajacy_nazwa: [text]
-      zamawiajacy_nip: [nip]
-      zamawiajacy_miasto: [text]
-      zamawiajacy_kraj: [upper]
-      cpv_kody: [cpv_codes]
-      cpv_glowny: [cpv_codes, first]
-      data_publikacji: [date]
-      termin_skladania_ofert: [date]
+      notice_number: [text]
+      bzp_number: [text]
+      title: [text]
+      notice_type: [text]
+      buyer_name: [text]
+      buyer_nip: [nip]
+      buyer_city: [text]
+      buyer_country: [upper]
+      cpv_codes: [cpv_codes]
+      main_cpv: [cpv_codes, first]
+      published_at: [date]
+      submission_deadline: [date]
       object_id: [text]
-      ostatni_run_id: [text]
-      ostatnio_widziany: [date]
+      last_run_id: [text]
+      last_seen_at: [date]
     value_maps:
-      rodzaj_zamowienia:
-        from_column: rodzaj_zamowienia
+      order_kind:
+        from_column: order_kind
         default: null
         values:
-          Delivery: dostawy
-          Services: uslugi
-          Works: roboty_budowlane
+          Delivery: supplies
+          Services: services
+          Works: works
       # BZP writes the voivodeship as PL plus the ISO 3166-2:PL number
-      zamawiajacy_wojewodztwo:
-        from_column: zamawiajacy_wojewodztwo
+      buyer_voivodeship:
+        from_column: buyer_voivodeship
         default: null
         values:
           PL02: dolnośląskie
@@ -75,12 +76,12 @@ core:
     derive:
       url: { format: "https://ezamowienia.gov.pl/mo-client-board/bzp/notice-details/id/{object_id}" }
     scratch: [object_id]
-    required: [numer_ogloszenia, tytul, ostatni_run_id, ostatnio_widziany]
-    row_hash_exclude: [ostatni_run_id, ostatnio_widziany]
+    required: [notice_number, title, last_run_id, last_seen_at]
+    row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true
     dedup_in_file: true
     max_reject_ratio: 0.2
 quality:
-  - min_rows: { core.przetarg: 1 }
+  - min_rows: { silver.tender: 1 }
 marts: [mart_tenders]

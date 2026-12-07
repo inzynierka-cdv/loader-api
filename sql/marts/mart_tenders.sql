@@ -1,38 +1,38 @@
 -- Public procurement notices that concern Poland, from BZP and TED.
-DROP MATERIALIZED VIEW IF EXISTS marts.mart_tenders;
+DROP MATERIALIZED VIEW IF EXISTS gold.mart_tenders;
 
-CREATE MATERIALIZED VIEW marts.mart_tenders AS
-SELECT p.zrodlo || ':' || p.numer_ogloszenia AS przetarg_id,
-       p.zrodlo,
-       p.numer_ogloszenia,
-       p.numer_bzp,
-       p.tytul,
-       p.typ_ogloszenia,
-       p.rodzaj_zamowienia,
-       p.zamawiajacy_nazwa,
-       p.zamawiajacy_nip,
-       p.zamawiajacy_miasto,
-       p.zamawiajacy_wojewodztwo,
+CREATE MATERIALIZED VIEW gold.mart_tenders AS
+SELECT p.source || ':' || p.notice_number AS tender_id,
+       p.source,
+       p.notice_number,
+       p.bzp_number,
+       p.title,
+       p.notice_type,
+       p.order_kind,
+       p.buyer_name,
+       p.buyer_nip,
+       p.buyer_city,
+       p.buyer_voivodeship,
        -- BZP writes PL, TED writes POL
-       CASE WHEN p.zamawiajacy_kraj IN ('PL', 'POL') THEN 'PL' ELSE p.zamawiajacy_kraj END AS zamawiajacy_kraj,
-       p.cpv_kody,
-       p.cpv_glowny,
-       p.data_publikacji,
-       p.termin_skladania_ofert,
+       CASE WHEN p.buyer_country IN ('PL', 'POL') THEN 'PL' ELSE p.buyer_country END AS buyer_country,
+       p.cpv_codes,
+       p.main_cpv,
+       p.published_at,
+       p.submission_deadline,
        CASE
-           WHEN p.termin_skladania_ofert IS NULL THEN 'nieznany'
-           WHEN p.termin_skladania_ofert >= now() THEN 'otwarty'
-           ELSE 'zamkniety'
+           WHEN p.submission_deadline IS NULL THEN 'unknown'
+           WHEN p.submission_deadline >= now() THEN 'open'
+           ELSE 'closed'
        END                                    AS status,
        p.url,
-       p.ostatnio_widziany
-FROM core.przetarg p
-WHERE (p.zamawiajacy_kraj IN ('PL', 'POL') OR 'POL' = ANY (p.miejsce_wykonania))
+       p.last_seen_at
+FROM silver.tender p
+WHERE (p.buyer_country IN ('PL', 'POL') OR 'POL' = ANY (p.performance_places))
   AND (
-        p.termin_skladania_ofert >= now() - interval '30 days'
-        OR (p.termin_skladania_ofert IS NULL AND p.data_publikacji >= now() - interval '60 days')
+        p.submission_deadline >= now() - interval '30 days'
+        OR (p.submission_deadline IS NULL AND p.published_at >= now() - interval '60 days')
       );
 
-CREATE UNIQUE INDEX ON marts.mart_tenders (przetarg_id);
-CREATE INDEX ON marts.mart_tenders (status, termin_skladania_ofert);
-CREATE INDEX ON marts.mart_tenders USING gin (cpv_kody);
+CREATE UNIQUE INDEX ON gold.mart_tenders (tender_id);
+CREATE INDEX ON gold.mart_tenders (status, submission_deadline);
+CREATE INDEX ON gold.mart_tenders USING gin (cpv_codes);

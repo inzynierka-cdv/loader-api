@@ -15,7 +15,7 @@ def raw_contract(format: str, **parser) -> Contract:
     return Contract(
         source="probe",
         format=format,
-        raw_table="raw.xlsx_row",
+        raw_table="bronze.xlsx_row",
         raw_mode="jsonb",
         passthrough=True,
         parser=ParserSpec(**parser),
@@ -79,8 +79,8 @@ class TestJsonl:
 class TestCsv:
     def test_header_and_delimiter(self) -> None:
         contract = raw_contract("csv", delimiter=";")
-        records = parse_records(contract, "nazwa;kwota\nAla;10\n;\nKot;20\n".encode())
-        assert records == [{"_row": 2, "nazwa": "Ala", "kwota": "10"}, {"_row": 4, "nazwa": "Kot", "kwota": "20"}]
+        records = parse_records(contract, "name;amount\nAla;10\n;\nKot;20\n".encode())
+        assert records == [{"_row": 2, "name": "Ala", "amount": "10"}, {"_row": 4, "name": "Kot", "amount": "20"}]
 
     def test_empty_file(self) -> None:
         with pytest.raises(ParseError, match="empty"):
@@ -100,8 +100,8 @@ class TestLayouts:
     def test_first_layout_with_all_required_columns_wins(self) -> None:
         header = ["Lp", "Nr działania", "Nazwa działania", "Program", "Tryb naboru", "Data rozpoczęcia"]
         layout, positions = match_layout(header, self.LAYOUTS)
-        assert layout.name == "krajowe"
-        assert positions["nazwa"] == 2
+        assert layout.name == "national"
+        assert positions["name"] == 2
 
     def test_no_match(self) -> None:
         assert match_layout(["a", "b"], self.LAYOUTS) is None
@@ -111,14 +111,14 @@ class TestXlsx:
     def test_national_programmes(self) -> None:
         records = parse_records(CONTRACTS["xlsx"], fixture_bytes("xlsx_krajowe.xlsx"))
         assert len(records) == 71
-        assert {record["_layout"] for record in records} == {"krajowe"}
-        assert all(record["nazwa"] for record in records)
+        assert {record["_layout"] for record in records} == {"national"}
+        assert all(record["name"] for record in records)
 
     def test_regional_programmes_name_the_voivodeship_after_the_sheet(self) -> None:
         records = parse_records(CONTRACTS["xlsx"], fixture_bytes("xlsx_regionalne.xlsx"))
-        assert {record["_layout"] for record in records} == {"regionalne"}
+        assert {record["_layout"] for record in records} == {"regional"}
         assert len({record["region"] for record in records}) > 5
-        assert {record["program"] for record in records} == {"Programy regionalne"}
+        assert {record["program"] for record in records} == {"Regional programmes"}
 
     def test_row_numbers_point_at_the_sheet(self) -> None:
         records = parse_records(CONTRACTS["xlsx"], fixture_bytes("xlsx_krajowe.xlsx"))
@@ -127,7 +127,7 @@ class TestXlsx:
 
     def test_dates_are_json_safe(self) -> None:
         records = parse_records(CONTRACTS["xlsx"], fixture_bytes("xlsx_krajowe.xlsx"))
-        assert any(isinstance(record["data_od"], str) and record["data_od"][:2] == "20" for record in records)
+        assert any(isinstance(record["date_from"], str) and record["date_from"][:2] == "20" for record in records)
 
     def test_feng_schedules(self) -> None:
         for name in ("feng_harmonogram.xlsx", "feng_paih.xlsx"):
@@ -149,7 +149,7 @@ class TestXlsx:
             ("Dane", [header, ["1.1", "Nabór A", "FENG", "konkurs", "2026-12-01"], [None] * 5]),
         )
         records = parse_records(CONTRACTS["xlsx"], content)
-        assert [record["nazwa"] for record in records] == ["Nabór A"]
+        assert [record["name"] for record in records] == ["Nabór A"]
 
     def test_header_may_sit_below_a_title_row(self) -> None:
         header = ["Nr działania", "Nazwa działania", "Program", "Tryb naboru", "Data rozpoczęcia"]
@@ -161,14 +161,14 @@ class TestHtml:
     def test_items_by_css_selector(self) -> None:
         records = parse_records(CONTRACTS["portal"], fixture_bytes("portal_calls.html"))
         assert len(records) == 10
-        assert all(record["tytul"] for record in records)
+        assert all(record["title"] for record in records)
 
     def test_tables_with_group_rows(self) -> None:
         records = parse_records(CONTRACTS["govpl"], fixture_bytes("govpl_nfosigw.html"))
         assert len(records) == 38
         assert {record["_layout"] for record in records} == {"nfosigw"}
         # A heading row (priority number and name only) becomes the group of the rows below it
-        assert all(record["grupa"] for record in records)
+        assert all(record["group_heading"] for record in records)
 
     def test_table_with_one_row_per_voivodeship(self) -> None:
         records = parse_records(CONTRACTS["govpl"], fixture_bytes("govpl_mrirw.html"))

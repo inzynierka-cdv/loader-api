@@ -77,7 +77,7 @@ class TestPrepare:
         from app.core.registry import CONTRACTS
 
         with pytest.raises(RejectedFile, match="Invalid JSON"):
-            new_file._prepare(CONTRACTS["parp_nabory"], b"nope", {"file_id": 1})
+            new_file._prepare(CONTRACTS["parp_calls"], b"nope", {"file_id": 1})
 
 
 class TestSubscriberCallback:

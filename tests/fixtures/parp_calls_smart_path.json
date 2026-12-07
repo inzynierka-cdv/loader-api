@@ -1,0 +1,16 @@
+{
+  "manifest_version": 1,
+  "run_id": "2026-11-02T06:00:00Z_parp",
+  "source": "parp",
+  "key": {"institution": "PARP", "slug": "sciezka-smart", "call_number": "FENG.01.01-IP.02-003/26"},
+  "url": "https://www.parp.gov.pl/component/grants/grants/sciezka-smart",
+  "html_gcs_path": "html/parp/2026-11-02/sciezka-smart.html",
+  "fetched_at": "2026-11-02T06:00:41Z",
+  "call": {"title": "Ścieżka SMART", "opens_at": "2026-11-10T00:00:00Z", "closes_at": "2026-12-31T16:00:00Z", "budget_pln": 500000000},
+  "documents": [
+    {"section": "Start w konkursie", "title": "Regulamin wyboru projektów", "url": "https://www.parp.gov.pl/743/rules.pdf", "sha256": "1111111111111111111111111111111111111111111111111111111111111111", "content_type": "application/pdf", "size_bytes": 1000, "gcs_path": "docs/parp/743/1111.pdf", "status": "ok"},
+    {"section": "Start w konkursie", "title": "Kryteria wyboru projektów", "url": "https://www.parp.gov.pl/743/selection_criteria.pdf", "sha256": "2222222222222222222222222222222222222222222222222222222222222222", "content_type": "application/pdf", "size_bytes": 2000, "gcs_path": "docs/parp/743/2222.pdf", "status": "ok"},
+    {"section": "Start w konkursie", "title": "Model finansowy", "url": "https://www.parp.gov.pl/743/model.xlsx", "sha256": null, "status": "download_failed", "error": "HTTP 503"}
+  ],
+  "announcements": [{"published_on": "2026-11-01", "title": "Zmiana regulaminu", "url": "https://www.parp.gov.pl/announcement/1"}]
+}
