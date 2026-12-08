@@ -361,3 +361,35 @@ class TestContractValidation:
                     "core": [{"table": "silver.x", "from": "$.r[*]", "map": {"a": "@.a"}, "clean": {"a": ["magic"]}}],
                 }
             )
+
+
+class TestMatchingFacts:
+    """Facts the backend matching reads: applicant kinds and the region a call is open to."""
+
+    def test_national_target_group_becomes_a_list_of_applicant_kinds(self) -> None:
+        rows = [row for row in build("xlsx", "xlsx_krajowe.xlsx").rows if row.get("audience")]
+        assert rows
+        for row in rows:
+            assert isinstance(row["audience"], list)
+            assert all(isinstance(item, str) and item == item.strip() and item for item in row["audience"])
+
+    def test_feng_applicants_become_audience(self) -> None:
+        rows = build("feng", "feng_harmonogram.xlsx").rows
+        assert any(row.get("audience") for row in rows)
+
+    @pytest.mark.parametrize(
+        ("source", "fixture", "region"),
+        [
+            ("sedia", "sedia_search.json", "eu"),
+            ("feng", "feng_harmonogram.xlsx", "country"),
+            ("feng", "feng_paih.xlsx", "country"),
+            ("govpl", "govpl_nfosigw.html", "Polska"),
+        ],
+    )
+    def test_source_wide_region_comes_from_the_contract(self, source: str, fixture: str, region: str) -> None:
+        assert {row["region"] for row in build(source, fixture).rows} == {region}
+
+    def test_mrirw_keeps_the_voivodeship_of_each_row(self) -> None:
+        regions = {row["region"] for row in build("govpl", "govpl_mrirw.html").rows}
+        assert "Polska" not in regions
+        assert len(regions) > 1
