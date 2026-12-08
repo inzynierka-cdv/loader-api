@@ -59,11 +59,14 @@ core:
       approximate_deadline: "@.date_from"
       budget_pln: "@.amount"
       sme_heuristic: "@.applicants"
+      audience: "@.applicants"
       last_run_id: "$.file.run_id"
       last_seen_at: "$.file.landed_at"
       date_from_text: "@.date_from"
     constants:
       source: feng
+      # FENG and FENG PAIH are national programmes: the whole country is eligible
+      region: country
     clean:
       external_id: [text]
       title: [text]
@@ -83,6 +86,7 @@ core:
       # Cells hold `500000000`, `30 000 000`, `15 mln` or "Alokacja do późniejszego uszczegółowienia" (then NULL)
       budget_pln: [number]
       sme_heuristic: [{ matches: { pattern: "\\bMŚP\\b|mikro|małe|średnie", false_as_null: true } }]
+      audience: [{ split: { sep: "," } }]
       last_run_id: [text]
       last_seen_at: [date]
       date_from_text: [text]

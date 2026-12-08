@@ -11,6 +11,8 @@ parser:
       required: [priority_number, name, date_from]
       min_cells: 3
       group_column: group_heading
+      # NFOŚiGW programmes are national; MRiRW names the voivodeship in each row
+      constants: { scope: Polska }
       columns:
         priority_number: ["Nr PP"]
         name: ["Nazwa programu"]
@@ -39,7 +41,7 @@ core:
       canonical_url: "@.link"
       program: "@.group_heading"
       measure: "@.priority_number"
-      region: "@.voivodeship"
+      region: ["@.voivodeship", "@.scope"]
       call_type: "@.mode"
       source_status: "@.state"
       area: "@.notes"
