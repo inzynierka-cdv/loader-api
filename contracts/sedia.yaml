@@ -28,6 +28,8 @@ core:
       last_seen_at: "$.file.landed_at"
     constants:
       source: sedia
+      # EU-wide calls, open to applicants from any member state
+      region: eu
       institution_name: Komisja Europejska
       currency: EUR
     clean:

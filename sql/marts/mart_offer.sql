@@ -1,5 +1,5 @@
 -- One current canonical offer. The same call listed by several sources shares offer_id.
--- Status comes from the dates. A missing region, PKD, theme or group stays an empty array.
+-- Status comes from the dates. A missing region, PKD, theme or applicant group stays an empty array.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -76,7 +76,6 @@ SELECT w.offer_id,
        COALESCE(i.name, w.institution_name) AS institution,
        w.program,
        w.measure,
-       w.description,
        COALESCE(silver.support_form_code(w.support_form), w.support_form) AS support_form,
        w.opens_at,
        w.closes_at,
@@ -97,6 +96,7 @@ SELECT w.offer_id,
        COALESCE(pk.pkd, '{}') AS pkd,
        COALESCE(tm.themes, '{}') AS themes,
        COALESCE(gr.groups, '{}') AS groups,
+       w.description,
        w.url,
        w.last_seen_at,
        w.last_seen_at < now() - interval '30 days' AS stale

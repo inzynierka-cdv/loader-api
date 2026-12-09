@@ -58,6 +58,7 @@ core:
       budget_pln: "@.budget"
       for_sme: "@.for_enterprises"
       sme_heuristic: "@.target_group"
+      audience: "@.target_group"
       last_run_id: "$.file.run_id"
       last_seen_at: "$.file.landed_at"
       date_from_text: "@.date_from"
@@ -83,6 +84,8 @@ core:
       budget_pln: [millions]
       for_sme: [bool_pl]
       sme_heuristic: [{ matches: { pattern: "\\bMŚP\\b|mikro|małe\\s+i\\s+średnie|przedsiębiorc|przedsiębiorstw", false_as_null: true } }]
+      # "Konsorcja przedsiębiorstw, jednostki naukowe": one entry per applicant kind, read by silver.call_groups
+      audience: [{ split: { sep: "," } }]
       last_run_id: [text]
       last_seen_at: [date]
       date_from_text: [text]
