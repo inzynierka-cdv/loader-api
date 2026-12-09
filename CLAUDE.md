@@ -75,11 +75,11 @@ Wszystko na jednej VM, bez orkiestratora.
 - **GCS:** `landing/<źródło>/<rrrr-mm-dd>/<plik>` (tylko dopisywanie) i `quarantine/<źródło>/<data>/<plik>` + `…error.json`.
 - **Pub/Sub:** bucket publikuje `OBJECT_FINALIZE` na `landing-events`. Loader czyta subskrypcję `loader-landing` w trybie PULL (ack deadline 600 s, max 5 prób, DLQ `landing-events-dlq`, `max_messages = 2`).
 - **Cloud Scheduler:** co 15 min publikuje `{"cmd": "refresh_marts"}` na `loader-commands`.
-- **VM:** Compute Engine bez publicznego IP, `docker-compose` z kontenerami `postgres` i `loader` (jeden proces Pythona: subscriber Pub/Sub + FastAPI tylko z `GET /health`). Nocny `pg_dump` do bucketa, sekrety w Secret Manager, logi i alerty w Cloud Monitoring (Ops Agent).
+- **VM:** Compute Engine bez publicznego IP, `docker-compose` z kontenerami `postgres` i `loader` (jeden proces Pythona: subscriber Pub/Sub + FastAPI z `GET /health` i API do odczytu naborów `GET /offers`, `GET /offers/{id}` w `app/api/offers.py`). Nocny `pg_dump` do bucketa, sekrety w Secret Manager, logi i alerty w Cloud Monitoring (Ops Agent).
 - **Schematy Postgresa** (bronze / silver / gold):
   - `bronze`: dane 1:1 ze źródła jako tekst + `_file_id`, `_row_num`, `_ingested_at`, partycje po dacie wczytania.
   - `silver`: oczyszczone, typowane, bez logicznych duplikatów, upsert po kluczu, `_row_hash`.
-  - `gold`: widoki zmaterializowane pod pytania biznesowe; to z nich korzystają warstwy biznesowe.
+  - `gold`: widoki zmaterializowane pod pytania biznesowe; warstwy biznesowe czytają je przez HTTP (`GET /offers`), nigdy bezpośrednio z bazy.
   - `ops`: metadane (`ops.files`, `ops.rejected_rows`, `ops.runs`).
 - **Statusy w `ops.files`:** `RECEIVED` → `CORE_MERGED` → `PUBLISHED`; boczne: `SKIPPED_DUPLICATE`, `QUARANTINED`, `FAILED`.
 - **Kontrakty:** `contracts/<źródło>.yaml` (format, tabele docelowe, klucz, tryb ładowania, reguły jakości, zależne marty). Brak kontraktu to docelowo tryb passthrough: wiersze do `bronze.<źródło>` jako JSONB, bez kroku `silver`. Z `ingest` łączy nas tylko nazwa źródła ze ścieżki w buckecie.

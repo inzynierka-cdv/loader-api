@@ -8,6 +8,7 @@ from google.cloud import pubsub_v1
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.offers import router as offers_router
 from app.core.registry import register_sources
 from app.db.session import get_db
 from app.subscriber import start_subscribers, stop_subscribers
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Loader", lifespan=lifespan)
+app.include_router(offers_router)
 
 
 @app.get("/health")
