@@ -1,5 +1,5 @@
 -- One current canonical offer. The same call listed by several sources shares offer_id.
--- Status comes from the dates. A missing region, PKD or theme stays an empty array.
+-- Status comes from the dates. A missing region, PKD, theme or group stays an empty array.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -56,6 +56,18 @@ themes AS (
     FROM theme_src s
     JOIN silver.call_theme t ON t.call_number = s.call_number
     GROUP BY s.offer_id
+),
+group_src AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number
+    FROM ranked n
+    JOIN silver.call_group g ON g.call_number = n.call_number
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+),
+groups AS (
+    SELECT s.offer_id, ARRAY_AGG(DISTINCT g.group_code ORDER BY g.group_code) AS groups
+    FROM group_src s
+    JOIN silver.call_group g ON g.call_number = s.call_number
+    GROUP BY s.offer_id
 )
 SELECT w.offer_id,
        w.source,
@@ -64,6 +76,7 @@ SELECT w.offer_id,
        COALESCE(i.name, w.institution_name) AS institution,
        w.program,
        w.measure,
+       w.description,
        COALESCE(silver.support_form_code(w.support_form), w.support_form) AS support_form,
        w.opens_at,
        w.closes_at,
@@ -83,6 +96,7 @@ SELECT w.offer_id,
        COALESCE(rg.regions, '{}') AS regions,
        COALESCE(pk.pkd, '{}') AS pkd,
        COALESCE(tm.themes, '{}') AS themes,
+       COALESCE(gr.groups, '{}') AS groups,
        w.url,
        w.last_seen_at,
        w.last_seen_at < now() - interval '30 days' AS stale
@@ -92,6 +106,7 @@ LEFT JOIN silver.institution i ON i.code = w.institution_code
 LEFT JOIN regions rg USING (offer_id)
 LEFT JOIN pkd pk USING (offer_id)
 LEFT JOIN themes tm USING (offer_id)
+LEFT JOIN groups gr USING (offer_id)
 WHERE w.closes_at IS NULL OR w.closes_at >= now() - interval '90 days';
 
 CREATE UNIQUE INDEX ON gold.mart_offer (offer_id);

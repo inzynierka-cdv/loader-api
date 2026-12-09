@@ -1,0 +1,183 @@
+"""Read API over the gold marts: business layers read calls here, never from the database directly.
+
+Everything is returned at once (no pagination yet). The filters are the ones the frontend panel offers; ranking and
+eligibility belong to the backend, which knows the company.
+"""
+
+import re
+from datetime import date
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import Connection, bindparam, text
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Session
+from sqlalchemy.types import Text
+
+from app.db.session import get_db
+
+router = APIRouter(prefix="/offers", tags=["offers"])
+
+SupportForm = Literal["grant", "lump_sum", "cascade_grant", "loan", "voucher", "other"]
+
+# A call open to the whole country (or the whole EU) matches any region filter
+NATIONWIDE = ("country", "eu")
+
+_OFFER_COLUMNS = """
+    SELECT offer_id::text AS offer_id,
+           title,
+           institution,
+           program,
+           measure,
+           description,
+           sources,
+           budget_pln,
+           status,
+           (opens_at AT TIME ZONE 'Europe/Warsaw')::date AS opens_on,
+           (closes_at AT TIME ZONE 'Europe/Warsaw')::date AS closes_on,
+           approximate_deadline,
+           support_form,
+           amount_min,
+           amount_max,
+           currency,
+           regions,
+           pkd,
+           themes,
+           groups,
+           url,
+           for_sme,
+           dla_sme_pewnosc AS for_sme_origin
+    FROM gold.mart_offer
+"""
+
+_CRITERIA_SQL = text(
+    """
+    SELECT offer_id::text AS offer_id, code, operator, value_text, value_num, value_num_to, strictness, confidence
+    FROM gold.mart_criterion
+    WHERE offer_id::text = ANY(:ids) AND (CAST(:codes AS text[]) IS NULL OR code = ANY(:codes))
+    ORDER BY offer_id, code, operator, value_text NULLS FIRST, value_num NULLS FIRST
+    """
+).bindparams(bindparam("ids", type_=ARRAY(Text)), bindparam("codes", type_=ARRAY(Text)))
+
+
+class CriterionOut(BaseModel):
+    code: str
+    operator: str
+    value_text: str | None
+    value_num: float | None
+    value_num_to: float | None
+    strictness: str | None
+    confidence: str | None
+
+
+class OfferOut(BaseModel):
+    offer_id: str
+    title: str | None
+    institution: str | None
+    program: str | None
+    measure: str | None
+    description: str | None
+    sources: list[str]
+    budget_pln: float | None
+    status: str
+    # Calendar days in Europe/Warsaw
+    opens_on: date | None
+    closes_on: date | None
+    approximate_deadline: bool | None
+    support_form: str | None
+    amount_min: float | None
+    amount_max: float | None
+    currency: str | None
+    regions: list[str]
+    pkd: list[str]
+    themes: list[str]
+    groups: list[str]
+    url: str | None
+    for_sme: bool | None
+    for_sme_origin: str | None
+    criteria: list[CriterionOut]
+
+
+def _like_escape(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _pkd_prefix(value: str) -> str:
+    """'62.01' and '6201' mean the same code."""
+    return re.sub(r"[^0-9A-Z]", "", value.upper())
+
+
+def search_offers(
+    conn: Connection,
+    q: str | None = None,
+    region: str | None = None,
+    pkd: str | None = None,
+    support_form: str | None = None,
+    criteria: list[str] | None = None,
+) -> list[OfferOut]:
+    """Calls that are not closed, oldest id first. A call with no region or PKD data is kept by those filters."""
+    conditions = ["status <> 'closed'"]
+    params: dict[str, Any] = {}
+    if q and q.strip():
+        conditions.append("title ILIKE :q ESCAPE '\\'")
+        params["q"] = f"%{_like_escape(q.strip())}%"
+    if region and region.strip():
+        conditions.append("(cardinality(regions) = 0 OR regions && CAST(:regions AS text[]))")
+        params["regions"] = [region.strip().lower(), *NATIONWIDE]
+    if pkd and _pkd_prefix(pkd):
+        conditions.append(
+            "(cardinality(pkd) = 0 OR EXISTS ("
+            "SELECT 1 FROM unnest(pkd) AS code WHERE upper(replace(code, '.', '')) LIKE :pkd))"
+        )
+        params["pkd"] = f"{_pkd_prefix(pkd)}%"
+    if support_form:
+        conditions.append("COALESCE(support_form, 'other') = :support_form")
+        params["support_form"] = support_form
+    statement = text(f"{_OFFER_COLUMNS} WHERE {' AND '.join(conditions)} ORDER BY offer_id")
+    return _with_criteria(conn, conn.execute(statement, params).mappings().all(), criteria)
+
+
+def get_offer(conn: Connection, offer_id: str, criteria: list[str] | None = None) -> OfferOut | None:
+    """One call by id, closed ones included: a saved or shared link must still open."""
+    rows = conn.execute(text(f"{_OFFER_COLUMNS} WHERE offer_id::text = :id"), {"id": offer_id}).mappings().all()
+    offers = _with_criteria(conn, rows, criteria)
+    return offers[0] if offers else None
+
+
+def _with_criteria(conn: Connection, rows: list, codes: list[str] | None) -> list[OfferOut]:
+    if not rows:
+        return []
+    by_offer: dict[str, list[CriterionOut]] = {}
+    criteria_rows = conn.execute(
+        _CRITERIA_SQL, {"ids": [row["offer_id"] for row in rows], "codes": codes or None}
+    ).mappings()
+    for row in criteria_rows:
+        by_offer.setdefault(row["offer_id"], []).append(CriterionOut.model_validate(dict(row)))
+    return [OfferOut(**row, criteria=by_offer.get(row["offer_id"], [])) for row in rows]
+
+
+Criteria = Annotated[
+    list[str] | None,
+    Query(description="Only these criterion codes, e.g. criteria=SIZE&criteria=GROUP; all codes when omitted"),
+]
+
+
+@router.get("", response_model=list[OfferOut])
+def list_offers(
+    db: Annotated[Session, Depends(get_db)],
+    q: Annotated[str | None, Query(description="Part of the title, case ignored")] = None,
+    region: Annotated[str | None, Query(description="Voivodeship code; nationwide calls always match")] = None,
+    pkd: Annotated[str | None, Query(description="PKD code or its prefix, with or without dots")] = None,
+    support_form: SupportForm | None = None,
+    criteria: Criteria = None,
+) -> list[OfferOut]:
+    return search_offers(db.connection(), q, region, pkd, support_form, criteria)
+
+
+@router.get("/{offer_id}", response_model=OfferOut)
+def offer_detail(offer_id: str, db: Annotated[Session, Depends(get_db)], criteria: Criteria = None) -> OfferOut:
+    offer = get_offer(db.connection(), offer_id, criteria)
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    return offer
