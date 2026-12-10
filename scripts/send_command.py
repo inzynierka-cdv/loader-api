@@ -6,11 +6,12 @@ import json
 from google.cloud import pubsub_v1
 
 from app.config import settings
+from app.handlers.commands import COMMANDS
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cmd", choices=["refresh_marts"])
+    parser.add_argument("cmd", choices=sorted(COMMANDS))
     args = parser.parse_args()
 
     publisher = pubsub_v1.PublisherClient()

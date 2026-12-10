@@ -506,8 +506,12 @@ def derive_value(spec: dict[str, Any], row: dict[str, Any], current: Any = None)
     `{format: "xlsx:{a}:{b}"}`, `{hash: [a, b]}`, `{if_set: a, value: x}`, `{coalesce: [a, b]}` or
     `{case: [{if_set: a, value: x}, ...]}`; None when the inputs are empty.
     `then: [steps]` cleans the result, and `only_if_empty: true` keeps the value the column already has.
+    `when: {column: value, ...}` applies the rule only to rows where every column has that value; the other
+    rows keep what the column already has.
     """
     if spec.get("only_if_empty") and current is not None:
+        return current
+    if any(row.get(column) != value for column, value in (spec.get("when") or {}).items()):
         return current
     value = _derive(spec, row)
     if value is not None and spec.get("then"):

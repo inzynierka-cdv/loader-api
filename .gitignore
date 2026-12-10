@@ -222,3 +222,4 @@ __marimo__/
 tmp_samples/
 .cursor/
 
+.gcloud/

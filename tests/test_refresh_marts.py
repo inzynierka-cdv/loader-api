@@ -1,7 +1,5 @@
-import json
 import uuid
 from collections.abc import Iterator
-from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
@@ -146,22 +144,3 @@ def test_mart_names_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(CONTRACTS["portal"], "marts", ["mart_offers; DROP TABLE silver.call"])
     with pytest.raises(ValueError, match="Invalid mart name"):
         handler.declared_marts()
-
-
-class TestCommands:
-    @staticmethod
-    def message(data: bytes) -> SimpleNamespace:
-        return SimpleNamespace(data=data, message_id="m-1")
-
-    def test_refresh_command(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        calls = []
-        monkeypatch.setattr(handler, "refresh_marts", lambda: calls.append(1))
-        handler.handle_command(self.message(json.dumps({"cmd": "refresh_marts"}).encode()))
-        assert calls == [1]
-
-    @pytest.mark.parametrize("data", [b'{"cmd": "drop_everything"}', b"not json", b"[]", b"{}", b""])
-    def test_anything_else_is_ignored(self, monkeypatch: pytest.MonkeyPatch, data: bytes) -> None:
-        calls = []
-        monkeypatch.setattr(handler, "refresh_marts", lambda: calls.append(1))
-        handler.handle_command(self.message(data))
-        assert calls == []

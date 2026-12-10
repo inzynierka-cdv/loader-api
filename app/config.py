@@ -19,5 +19,20 @@ class Settings(BaseSettings):
     pubsub_commands_subscription: str | None = None
     gcs_bucket: str = Field(default="loader-local", validation_alias=AliasChoices("BUCKET_NAME", "GCS_BUCKET"))
 
+    # Facts read from call texts by Gemini on Vertex AI (`{"cmd": "extract_calls"}`). Off by default: every
+    # run costs money and needs Vertex AI credentials (ADC), which the emulator setup does not have.
+    extract_enabled: bool = False
+    # A model enabled in the project (Vertex AI Model Garden)
+    llm_model: str = "gemini-3.1-flash-lite"
+    # minimal | low | medium | high; empty sends no thinking setting, for a model that does not take one
+    llm_thinking_level: str | None = "low"
+    # The project with the model enabled in Model Garden; the Pub/Sub project when not set
+    vertex_project_id: str | None = None
+    vertex_region: str = "global"
+    # A credentials file for Vertex AI only (local runs); unset on the VM, where ADC is the service account
+    vertex_credentials_file: str | None = None
+    # Calls read per run: a ceiling on the cost and on how long one command message is held
+    extract_batch_limit: int = 100
+
 
 settings = Settings()

@@ -32,6 +32,10 @@ Działa ścieżka od pliku w `landing/` do `silver` dla źródła `parp_calls` (
 - `app/core/load_modes.py` zawiera generyczne tryby: `upsert`, `snapshot_scoped`, `scd2`, `insert_if_new`.
 - `contracts/*.yaml` opisuje źródła i jest walidowany przy starcie (`app/core/contracts.py`), więc literówka zatrzyma aplikację. Uvicorn nie obserwuje `contracts/`: po zmianie kontraktu zrestartuj `loader`.
 - Schemat bazy zmieniają pliki `sql/migrations/*.sql`, uruchamiane przez `scripts/migrate.py` w jednorazowym serwisie `migrate`. Nie ma Alembica, a `app/db/base.py` nie jest używany, bo loader pisze SQL-em. `get_db` z `app/db/session.py` służy tylko `/health`.
+- Ekstrakcja LLM (`app/extraction/`, `app/handlers/extract_calls.py`, migracja 011): komenda `{"cmd": "extract_calls"}` czyta tekst naboru (`silver.v_extraction_input`: pola listingu i tekst strony naboru) przez Gemini na Vertex AI (`GeminiExtractor`, model z `LLM_MODEL`), waliduje cytaty i zapisuje fakty z `confidence = 'llm'`, zawsze `soft`. Wynik i cache: `silver.call_extraction`, klucz `(call_number, text_hash, model, prompt_version)`. Gold wybiera najlepszy fakt (`silver.confidence_rank`): źródło/kolumna > llm > regex. Domyślnie wyłączone (`EXTRACT_ENABLED`). Zmiana promptu lub schematu wymaga podbicia `PROMPT_VERSION`. Ewaluacja: `scripts/eval_extraction.py`.
+- Szacunki LLM (migracja 013): poza faktami podanymi wprost model zgaduje z opisu wnioskodawców PKD (`pkd_guess`, do `silver.call_pkd`) i profile działalności (`activity_profiles`, stała taksonomia `silver.activity_profile`, do `silver.call_activity`). Oba z `confidence = 'inferred'` (ranga 5, między llm a heuristic), więc PKD podane wprost zawsze wygrywa. `gold.mart_offer` ma `activity_profiles` i `activity_confidence`. Taksonomia jest powielona w backendzie (`app/companies/activity.py`) i froncie (`activityProfileLabels`): zmiana wymaga zmiany w trzech miejscach.
+- Linki naborów: wiersz XLSX/FENG bez własnego linku dostaje `$.file.page_url` (strona, na której ingest znalazł plik), a dopiero potem `source_url` (sam plik). Nabory kaskadowe KE (`support_form = cascade_grant`) biorą tytuł z `callTitle` i link ze strony projektu (`furtherInformation`), przez `derive` z `when: {kolumna: wartość}`; `canonical_url` zostaje adresem z portalu, bo wyznacza `offer_id`.
+- Strony naborów (źródło `call_page`, migracja 012): pętla zwrotna z ingestem. Po każdym `refresh_marts` loader zapisuje w buckecie `control/call_page_targets.json` URL-e otwartych naborów (`silver.v_call_page_target`, `app/core/page_targets.py`), a ingest je pobiera i odkłada jako HTML z `source_url` = URL z listy. Parser `page` w `markup.py` wycina treść główną do tekstu, `silver.call_page` trzyma ją pod URL-em, a `silver.v_call_page` łączy po `COALESCE(canonical_url, url)`, tylko gdy URL należy do jednej oferty. Tekst trafia do ekstrakcji LLM i do `gold.mart_offer.page_text`. Regexy motywów (trigger) go nie czytają.
 
 ## TODO
 
@@ -56,6 +60,7 @@ docker compose run --rm init-emulators   # odtwarza temat, subskrypcję i bucket
 docker compose exec -it loader python -m scripts.upload_to_landing tests/fixtures/parp_calls_smart_path.json   # wrzuca plik i publikuje OBJECT_FINALIZE
 docker compose exec -it loader pytest   # wszystkie testy; wymagają działającej bazy i wszystko wycofują
 docker compose exec -it loader pytest tests/test_parp_calls.py -k hash   # wybrane testy
+docker compose exec -it loader python -m scripts.extract_calls --limit 5   # ekstrakcja LLM na żywo (kosztuje, wymaga ADC)
 ```
 
 Po zmianie `requirements.txt`, `APP_UID` lub `APP_GID` przebuduj obraz przez `docker compose up --build`. Zmiany w kodzie nie wymagają restartu: projekt jest zamontowany jako `/app`, a uvicorn przeładowuje się po zmianach w `app/`.

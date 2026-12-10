@@ -8,7 +8,7 @@ from google.cloud.pubsub_v1.types import FlowControl
 
 from app.config import settings
 from app.handlers.new_file import handle_message
-from app.handlers.refresh_marts import handle_command
+from app.handlers.commands import handle_command
 
 logger = logging.getLogger(__name__)
 

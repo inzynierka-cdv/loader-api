@@ -1,5 +1,6 @@
--- One row per offer, criterion code and value. The winning source supplies the code.
--- When it has no row for that code, the next source in the same order does.
+-- One row per offer, criterion code and value. For each code one (call, confidence) pair wins:
+-- a stated fact (source filter, column, document) beats a derived one (model, regex) from any source;
+-- then the source order decides, and within one call the model beats the regex.
 -- A code that nobody states is absent: the application reads that as unknown, not as passed.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_criterion;
 
@@ -13,14 +14,16 @@ WITH listing AS (
     WHERE n.offer_id IS NOT NULL
 ),
 present AS (
-    SELECT l.offer_id, l.call_number, l.source_rank, l.last_seen_at, k.code
+    SELECT l.offer_id, l.call_number, l.source_rank, l.last_seen_at, k.code, k.confidence,
+           silver.confidence_rank(k.confidence) AS confidence_rank
     FROM listing l
     JOIN silver.criterion k ON k.call_number = l.call_number
 ),
 chosen AS (
-    SELECT DISTINCT ON (offer_id, code) offer_id, code, call_number
+    SELECT DISTINCT ON (offer_id, code) offer_id, code, call_number, confidence
     FROM present
-    ORDER BY offer_id, code, source_rank, last_seen_at DESC
+    ORDER BY offer_id, code, confidence_rank > silver.confidence_rank('document'), source_rank,
+             confidence_rank, last_seen_at DESC
 )
 SELECT c.offer_id,
        k.call_number,
@@ -33,7 +36,7 @@ SELECT c.offer_id,
        k.confidence,
        k.value_origin
 FROM chosen c
-JOIN silver.criterion k ON k.call_number = c.call_number AND k.code = c.code;
+JOIN silver.criterion k ON k.call_number = c.call_number AND k.code = c.code AND k.confidence = c.confidence;
 
 CREATE UNIQUE INDEX ON gold.mart_criterion (
     offer_id, call_number, code, operator, value_text, value_num, value_num_to

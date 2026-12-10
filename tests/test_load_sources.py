@@ -130,7 +130,8 @@ def test_changed_content_changes_the_hash(conn: Connection, land) -> None:
     key = f"sedia:{identifier}"
     before = scalar(conn, "SELECT _row_hash FROM silver.call WHERE call_number = :n", n=key)
 
-    document["results"][0]["metadata"]["title"] = ["A completely new title"]
+    # The fixture's records are cascade calls: their title comes from callTitle
+    document["results"][0]["metadata"]["callTitle"] = ["A completely new title"]
     land(contract, json.dumps(document).encode(), run_id="run-2")
 
     row = conn.execute(text("SELECT _row_hash, title FROM silver.call WHERE call_number = :n"), {"n": key}).one()
@@ -143,7 +144,7 @@ def test_last_duplicate_wins_in_core(conn: Connection, land) -> None:
     document = json.loads(fixture_bytes("sedia_search.json"))
     first = document["results"][0]
     twin = json.loads(json.dumps(first))
-    twin["metadata"]["title"] = ["The later twin"]
+    twin["metadata"]["callTitle"] = ["The later twin"]
     document["results"] = [first, twin]
     land(contract, json.dumps(document).encode())
     title = scalar(conn, "SELECT title FROM silver.call WHERE call_number = :n", n=f"sedia:{first['metadata']['identifier'][0]}")

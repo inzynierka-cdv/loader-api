@@ -12,8 +12,19 @@ x-loader: &loader
     PUBSUB_COMMANDS_SUBSCRIPTION: ${PUBSUB_COMMANDS_SUBSCRIPTION:-loader-commands}
     PUBSUB_EMULATOR_HOST: pubsub:8085
     STORAGE_EMULATOR_HOST: http://gcs:4443
+    # LLM extraction (Vertex AI), off unless EXTRACT_ENABLED=true in .env
+    EXTRACT_ENABLED: ${EXTRACT_ENABLED:-false}
+    LLM_MODEL: ${LLM_MODEL:-gemini-3.1-flash-lite}
+    LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL-low}
+    VERTEX_PROJECT_ID: ${VERTEX_PROJECT_ID:-}
+    VERTEX_REGION: ${VERTEX_REGION:-global}
+    EXTRACT_BATCH_LIMIT: ${EXTRACT_BATCH_LIMIT:-100}
+    # Only for the Vertex client: the emulator clients must keep anonymous credentials
+    VERTEX_CREDENTIALS_FILE: /gcloud/application_default_credentials.json
   volumes:
     - .:/app
+    # Host's `gcloud auth application-default login`, read-only; an empty folder when not set
+    - ${GCLOUD_CONFIG_DIR:-./.gcloud}:/gcloud:ro
 
 services:
   loader:

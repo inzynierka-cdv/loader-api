@@ -1,5 +1,11 @@
 -- One current canonical offer. The same call listed by several sources shares offer_id.
 -- Status comes from the dates. A missing region, PKD, theme or applicant group stays an empty array.
+-- Facts the model read from the call's text (confidence 'llm') only fill gaps: a region, amount or
+-- support form any source states wins, and `regions_confidence` / `pkd_confidence` tell the backend
+-- when a value came from the model, so its rule can treat it as soft.
+-- page_text is the readable text of the call's own page (source call_page), shown on the call's page in the app.
+-- activity_profiles: the lines of business a call is for (silver.call_activity), today the model's guess
+-- ('inferred'). PKD the model guessed has pkd_confidence 'inferred' and loses to any code stated anywhere.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -34,27 +40,53 @@ regions AS (
     GROUP BY s.offer_id
 ),
 pkd_src AS (
-    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number,
+           MIN(silver.confidence_rank(p.confidence)) AS tier
     FROM ranked n
     JOIN silver.call_pkd p ON p.call_number = n.call_number AND p.polarity = 'allowed'
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+    GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(p.confidence)), n.source_rank, n.last_seen_at DESC
 ),
 pkd AS (
-    SELECT s.offer_id, ARRAY_AGG(DISTINCT p.pkd_code ORDER BY p.pkd_code) AS pkd
+    SELECT s.offer_id,
+           ARRAY_AGG(DISTINCT p.pkd_code ORDER BY p.pkd_code) AS pkd,
+           MIN(p.confidence) AS pkd_confidence
     FROM pkd_src s
-    JOIN silver.call_pkd p ON p.call_number = s.call_number AND p.polarity = 'allowed'
+    JOIN silver.call_pkd p
+      ON p.call_number = s.call_number AND p.polarity = 'allowed' AND silver.confidence_rank(p.confidence) = s.tier
     GROUP BY s.offer_id
 ),
+-- As for PKD: the call with the most certain profiles, then the best source; only that tier counts
+activity_src AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number,
+           MIN(silver.confidence_rank(a.confidence)) AS tier
+    FROM ranked n
+    JOIN silver.call_activity a ON a.call_number = n.call_number
+    GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(a.confidence)), n.source_rank, n.last_seen_at DESC
+),
+activity AS (
+    SELECT s.offer_id,
+           ARRAY_AGG(DISTINCT a.profile_code ORDER BY a.profile_code) AS activity_profiles,
+           MIN(a.confidence) AS activity_confidence
+    FROM activity_src s
+    JOIN silver.call_activity a
+      ON a.call_number = s.call_number AND silver.confidence_rank(a.confidence) = s.tier
+    GROUP BY s.offer_id
+),
+-- Within the chosen call only the best tier of themes counts: the model's themes replace the regex's
 theme_src AS (
-    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number,
+           MIN(silver.confidence_rank(t.confidence)) AS tier
     FROM ranked n
     JOIN silver.call_theme t ON t.call_number = n.call_number
+    GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
     ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
 ),
 themes AS (
     SELECT s.offer_id, ARRAY_AGG(DISTINCT t.theme_code ORDER BY t.theme_code) AS themes
     FROM theme_src s
-    JOIN silver.call_theme t ON t.call_number = s.call_number
+    JOIN silver.call_theme t ON t.call_number = s.call_number AND silver.confidence_rank(t.confidence) = s.tier
     GROUP BY s.offer_id
 ),
 group_src AS (
@@ -68,6 +100,52 @@ groups AS (
     FROM group_src s
     JOIN silver.call_group g ON g.call_number = s.call_number
     GROUP BY s.offer_id
+),
+-- The model's facts per offer and code, from the best-ranked call that has them
+llm_src AS (
+    SELECT DISTINCT ON (n.offer_id, k.code) n.offer_id, k.code, n.call_number
+    FROM ranked n
+    JOIN silver.criterion k ON k.call_number = n.call_number AND k.confidence = 'llm'
+    ORDER BY n.offer_id, k.code, n.source_rank, n.last_seen_at DESC
+),
+llm_fact AS (
+    SELECT s.offer_id, k.code, k.operator, k.value_text, k.value_num, k.value_num_to
+    FROM llm_src s
+    JOIN silver.criterion k ON k.call_number = s.call_number AND k.code = s.code AND k.confidence = 'llm'
+),
+llm_regions AS (
+    SELECT offer_id, ARRAY_AGG(DISTINCT value_text ORDER BY value_text) AS regions
+    FROM llm_fact
+    WHERE code = 'REGION'
+    GROUP BY offer_id
+),
+-- Only the kinds whose rule is soft: a wrong "only for research bodies" from the model must not exclude
+llm_groups AS (
+    SELECT offer_id, ARRAY_AGG(DISTINCT value_text ORDER BY value_text) AS groups
+    FROM llm_fact
+    WHERE code = 'GROUP' AND value_text IN ('startup', 'consortium')
+    GROUP BY offer_id
+),
+llm_amount AS (
+    SELECT offer_id,
+           CASE WHEN operator IN ('between', 'gte') THEN value_num END AS amount_min,
+           CASE WHEN operator = 'between' THEN value_num_to WHEN operator = 'lte' THEN value_num END AS amount_max,
+           value_text AS currency
+    FROM llm_fact
+    WHERE code = 'AMOUNT'
+),
+llm_support AS (
+    SELECT offer_id, MIN(value_text) AS support_form
+    FROM llm_fact
+    WHERE code = 'SUPPORT_FORM'
+    GROUP BY offer_id
+),
+page AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, p.url AS page_url, p.text AS page_text,
+           p.last_seen_at AS page_fetched_at
+    FROM ranked n
+    JOIN silver.v_call_page p ON p.call_number = n.call_number
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
 )
 SELECT w.offer_id,
        w.source,
@@ -76,7 +154,7 @@ SELECT w.offer_id,
        COALESCE(i.name, w.institution_name) AS institution,
        w.program,
        w.measure,
-       COALESCE(silver.support_form_code(w.support_form), w.support_form) AS support_form,
+       COALESCE(silver.support_form_code(w.support_form), w.support_form, ls.support_form) AS support_form,
        w.opens_at,
        w.closes_at,
        w.approximate_deadline,
@@ -87,17 +165,27 @@ SELECT w.offer_id,
            ELSE 'open'
        END AS status,
        w.budget_pln,
-       w.amount_min,
-       w.amount_max,
-       w.currency,
+       CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_min ELSE w.amount_min END AS amount_min,
+       CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_max ELSE w.amount_max END AS amount_max,
+       CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL AND la.offer_id IS NOT NULL
+            THEN la.currency ELSE w.currency END AS currency,
        w.for_sme,
        w.for_sme_origin AS dla_sme_pewnosc,
-       COALESCE(rg.regions, '{}') AS regions,
+       COALESCE(rg.regions, lr.regions, '{}') AS regions,
+       CASE WHEN rg.regions IS NOT NULL THEN 'rules' WHEN lr.regions IS NOT NULL THEN 'llm' END AS regions_confidence,
        COALESCE(pk.pkd, '{}') AS pkd,
+       pk.pkd_confidence,
+       COALESCE(ac.activity_profiles, '{}') AS activity_profiles,
+       ac.activity_confidence,
        COALESCE(tm.themes, '{}') AS themes,
-       COALESCE(gr.groups, '{}') AS groups,
+       ARRAY(
+           SELECT DISTINCT g FROM unnest(COALESCE(gr.groups, '{}') || COALESCE(lg.groups, '{}')) AS g ORDER BY g
+       ) AS groups,
        w.description,
        w.url,
+       pg.page_url,
+       pg.page_text,
+       pg.page_fetched_at,
        w.last_seen_at,
        w.last_seen_at < now() - interval '30 days' AS stale
 FROM winner w
@@ -105,8 +193,14 @@ JOIN sources s USING (offer_id)
 LEFT JOIN silver.institution i ON i.code = w.institution_code
 LEFT JOIN regions rg USING (offer_id)
 LEFT JOIN pkd pk USING (offer_id)
+LEFT JOIN activity ac USING (offer_id)
 LEFT JOIN themes tm USING (offer_id)
 LEFT JOIN groups gr USING (offer_id)
+LEFT JOIN llm_regions lr USING (offer_id)
+LEFT JOIN llm_groups lg USING (offer_id)
+LEFT JOIN llm_amount la USING (offer_id)
+LEFT JOIN llm_support ls USING (offer_id)
+LEFT JOIN page pg USING (offer_id)
 WHERE w.closes_at IS NULL OR w.closes_at >= now() - interval '90 days';
 
 CREATE UNIQUE INDEX ON gold.mart_offer (offer_id);
