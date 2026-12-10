@@ -100,7 +100,8 @@ core:
       - { column: closes_at, gte_column: opens_at }
       - { column: budget_pln, min: 0 }
     defaults:
-      url: "$.file.source_url"
+      # A row without a link of its own: the page that lists the workbook (set by ingest), not the file itself
+      url: ["$.file.page_url", "$.file.source_url"]
     row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true

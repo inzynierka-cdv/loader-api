@@ -63,7 +63,8 @@ class TableSpec(StrictModel):
     # Cleaning: column -> ordered steps (see app/core/cleaning.py)
     clean: dict[str, list[CleanStep]] = {}
     # Filled from a path when the column is still NULL after cleaning
-    defaults: dict[str, str] = {}
+    # A path, or several tried in order (the first non-empty wins)
+    defaults: dict[str, str | list[str]] = {}
     # Columns built from other cleaned columns: {"format": "x:{a}:{b}"} or {"hash": ["a", "b"]}
     derive: dict[str, dict[str, Any]] = {}
     # Columns that only feed `derive`, `defaults` or `checks` and are not part of the table
@@ -108,6 +109,23 @@ class HtmlField(StrictModel):
     all: bool = False
 
 
+class HtmlPage(StrictModel):
+    """A whole page as one record: its title and the readable text of its main content."""
+
+    # Candidates for the main content; the one with the most text wins, <body> when none has `min_chars`
+    content: list[str] = ["main", "article", "[role=main]", "#content", "#main", ".content", ".main-content"]
+    # Removed before reading: page chrome, scripts and consent banners. Not <form>: ASP.NET pages wrap the
+    # whole content in one
+    drop: list[str] = [
+        "script", "style", "noscript", "template", "svg", "iframe", "button", "input", "select", "textarea",
+        "nav", "header", "footer", "aside", "[role=navigation]", "[aria-hidden=true]",
+        "[class*=cookie]", "[id*=cookie]", "[class*=breadcrumb]", "[class*=share]",
+    ]
+    min_chars: int = 200
+    # Longer text is cut: a page is a description, not a document dump
+    max_chars: int = 60000
+
+
 class ParserSpec(StrictModel):
     # xlsx
     layouts: list[ParserLayout] = []
@@ -120,6 +138,8 @@ class ParserSpec(StrictModel):
     fields: dict[str, HtmlField] = {}
     # html tables: CSS selector of the tables to read with `layouts`
     tables: str | None = None
+    # html: the whole page is one record (title, text)
+    page: HtmlPage | None = None
     # csv
     delimiter: str = ","
     encoding: str = "utf-8"
@@ -167,6 +187,12 @@ def _check_spec(spec: TableSpec) -> None:
         validate_steps(spec.table, column, steps)
     for column, rule in spec.derive.items():
         validate_steps(spec.table, column, rule.get("then", []))
+        when = rule.get("when", {})
+        if not isinstance(when, dict):
+            raise ValueError(f"{spec.table}: derive {column}: `when` takes {{column: value}}")
+        for name in when:
+            if name not in columns:
+                raise ValueError(f"{spec.table}: derive {column}: when {name} is not a column of the table spec")
     _check_event_time(spec, columns)
 
 

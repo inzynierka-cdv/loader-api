@@ -31,6 +31,7 @@ _OFFER_COLUMNS = """
            program,
            measure,
            description,
+           {page}
            sources,
            budget_pln,
            status,
@@ -42,7 +43,11 @@ _OFFER_COLUMNS = """
            amount_max,
            currency,
            regions,
+           regions_confidence,
            pkd,
+           pkd_confidence,
+           activity_profiles,
+           activity_confidence,
            themes,
            groups,
            url,
@@ -50,6 +55,9 @@ _OFFER_COLUMNS = """
            dla_sme_pewnosc AS for_sme_origin
     FROM gold.mart_offer
 """
+# The page text runs to tens of kilobytes per call: only the detail reads it
+_LIST_COLUMNS = _OFFER_COLUMNS.format(page="")
+_DETAIL_COLUMNS = _OFFER_COLUMNS.format(page="page_text, page_url,")
 
 _CRITERIA_SQL = text(
     """
@@ -90,13 +98,26 @@ class OfferOut(BaseModel):
     amount_max: float | None
     currency: str | None
     regions: list[str]
+    # How the value was found: 'llm' when a language model read it from the call's text (the backend's rule
+    # then only warns), 'inferred' when the model guessed it from who may apply
+    regions_confidence: str | None = None
     pkd: list[str]
+    pkd_confidence: str | None = None
+    # Lines of business the call is for (codes of silver.activity_profile), today the model's guess
+    activity_profiles: list[str] = []
+    activity_confidence: str | None = None
     themes: list[str]
     groups: list[str]
     url: str | None
     for_sme: bool | None
     for_sme_origin: str | None
     criteria: list[CriterionOut]
+
+
+class OfferDetailOut(OfferOut):
+    # Readable text of the call's own page (source call_page) and where it was fetched from
+    page_text: str | None = None
+    page_url: str | None = None
 
 
 def _like_escape(value: str) -> str:
@@ -134,18 +155,18 @@ def search_offers(
     if support_form:
         conditions.append("COALESCE(support_form, 'other') = :support_form")
         params["support_form"] = support_form
-    statement = text(f"{_OFFER_COLUMNS} WHERE {' AND '.join(conditions)} ORDER BY offer_id")
+    statement = text(f"{_LIST_COLUMNS} WHERE {' AND '.join(conditions)} ORDER BY offer_id")
     return _with_criteria(conn, conn.execute(statement, params).mappings().all(), criteria)
 
 
-def get_offer(conn: Connection, offer_id: str, criteria: list[str] | None = None) -> OfferOut | None:
+def get_offer(conn: Connection, offer_id: str, criteria: list[str] | None = None) -> OfferDetailOut | None:
     """One call by id, closed ones included: a saved or shared link must still open."""
-    rows = conn.execute(text(f"{_OFFER_COLUMNS} WHERE offer_id::text = :id"), {"id": offer_id}).mappings().all()
-    offers = _with_criteria(conn, rows, criteria)
+    rows = conn.execute(text(f"{_DETAIL_COLUMNS} WHERE offer_id::text = :id"), {"id": offer_id}).mappings().all()
+    offers = _with_criteria(conn, rows, criteria, OfferDetailOut)
     return offers[0] if offers else None
 
 
-def _with_criteria(conn: Connection, rows: list, codes: list[str] | None) -> list[OfferOut]:
+def _with_criteria(conn: Connection, rows: list, codes: list[str] | None, model: type[OfferOut] = OfferOut) -> list:
     if not rows:
         return []
     by_offer: dict[str, list[CriterionOut]] = {}
@@ -154,7 +175,7 @@ def _with_criteria(conn: Connection, rows: list, codes: list[str] | None) -> lis
     ).mappings()
     for row in criteria_rows:
         by_offer.setdefault(row["offer_id"], []).append(CriterionOut.model_validate(dict(row)))
-    return [OfferOut(**row, criteria=by_offer.get(row["offer_id"], [])) for row in rows]
+    return [model(**row, criteria=by_offer.get(row["offer_id"], [])) for row in rows]
 
 
 Criteria = Annotated[
@@ -175,8 +196,10 @@ def list_offers(
     return search_offers(db.connection(), q, region, pkd, support_form, criteria)
 
 
-@router.get("/{offer_id}", response_model=OfferOut)
-def offer_detail(offer_id: str, db: Annotated[Session, Depends(get_db)], criteria: Criteria = None) -> OfferOut:
+@router.get("/{offer_id}", response_model=OfferDetailOut)
+def offer_detail(
+    offer_id: str, db: Annotated[Session, Depends(get_db)], criteria: Criteria = None
+) -> OfferDetailOut:
     offer = get_offer(db.connection(), offer_id, criteria)
     if offer is None:
         raise HTTPException(status_code=404, detail="Offer not found")

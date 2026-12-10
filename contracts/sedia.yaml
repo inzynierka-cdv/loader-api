@@ -26,6 +26,11 @@ core:
       description: "@.metadata.descriptionByte[0]"
       last_run_id: "$.file.run_id"
       last_seen_at: "$.file.landed_at"
+      # Cascade calls (type 8): an EU project hands the money on. Their portal page shows next to nothing,
+      # their identifier and title are the parent Horizon topic's; the call's own name and page are these
+      call_title_tmp: "@.metadata.callTitle[0]"
+      project_tmp: "@.metadata.projectAcronym[0]"
+      project_link_tmp: "@.metadata.furtherInformation[0]"
     constants:
       source: sedia
       # EU-wide calls, open to applicants from any member state
@@ -48,6 +53,9 @@ core:
         - json_path: { expr: "$.budgetTopicActionMap.*[0].maxContribution" }
         - number
       description: [strip_html, { truncate: { max_chars: 4000 } }]
+      call_title_tmp: [text]
+      project_tmp: [text]
+      project_link_tmp: [{ regex_extract: { pattern: 'href="(https?://[^"]+)"' } }, url]
       last_run_id: [text]
       last_seen_at: [date]
     value_maps:
@@ -66,6 +74,11 @@ core:
           "8": cascade_grant
     derive:
       call_number: { format: "sedia:{external_id}" }
+      # canonical_url stays the portal's: it is the offer's identity, and project sites are shared by calls
+      url: { coalesce: [project_link_tmp, url], when: { support_form: cascade_grant } }
+      title: { coalesce: [call_title_tmp, title], when: { support_form: cascade_grant } }
+      program: { coalesce: [project_tmp, program], when: { support_form: cascade_grant } }
+    scratch: [call_title_tmp, project_tmp, project_link_tmp]
     required: [call_number, external_id, title, url, last_run_id, last_seen_at]
     checks:
       - { column: closes_at, gte_column: opens_at }

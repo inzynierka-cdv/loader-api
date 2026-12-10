@@ -4,6 +4,7 @@ raw_table: bronze.portal_call
 raw_mode: jsonb
 # One landed file is the HTML partial returned by GetNabory: ten calls per page. Ingest asks the portal only
 # for calls open to micro, small and medium enterprises (filter 3756=657), so every call here is for SMEs.
+# The listing names no institution (the portal only publishes the call); the model reads it off the call's page.
 parser:
   items: "ul#applications-list > li"
   fields:
@@ -30,7 +31,6 @@ core:
       last_seen_at: "$.file.landed_at"
     constants:
       source: portal
-      institution_name: Fundusze Europejskie (portal MFiPR)
       for_sme: true
       for_sme_origin: source_filter
     clean:

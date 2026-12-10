@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from conftest import file_meta, fixture_bytes
 
-from app.core.contracts import TableSpec, load_contracts
+from app.core.contracts import TableSpec, _check_spec, load_contracts
 from app.core.parsers import parse_records
 from app.core.processing import RejectedFile, build_table
 from app.core.registry import CONTRACTS
@@ -34,7 +34,7 @@ def run(table_spec: TableSpec, *records: dict[str, Any]):
 
 class TestEveryContract:
     def test_all_contracts_load(self) -> None:
-        assert sorted(load_contracts()) == ["bzp", "feng", "govpl", "parp_calls", "portal", "sedia", "ted", "xlsx"]
+        assert sorted(load_contracts()) == ["bzp", "call_page", "feng", "govpl", "parp_calls", "portal", "sedia", "ted", "xlsx"]
 
     @pytest.mark.parametrize("source", sorted(CONTRACTS))
     def test_marts_exist_as_sql_files(self, source: str) -> None:
@@ -116,6 +116,24 @@ class TestFixtures:
         rows = build("sedia", "sedia_search.json").rows
         assert {row["currency"] for row in rows} == {"EUR"}
         assert {row["source_status"] for row in rows} <= {"announced", "open", "closed", "unknown"}
+
+    def test_sedia_cascade_call_gets_its_own_name_and_page(self) -> None:
+        contract = CONTRACTS["sedia"]
+        records = parse_records(contract, fixture_bytes("sedia_search.json"))
+        built = build_table(contract.core[0], {"file": file_meta(), "records": records}, 1)
+        by_id = {}
+        for record in records:  # the last record of an identifier wins, as in the table
+            by_id[record["metadata"]["identifier"][0]] = record
+        for row in built.rows:
+            meta = by_id[row["external_id"]]["metadata"]
+            portal = by_id[row["external_id"]]["url"]
+            assert row["support_form"] == "cascade_grant"
+            assert row["canonical_url"] == portal  # the offer's identity does not move
+            assert row["title"] == " ".join(meta["callTitle"][0].split())
+            assert row["program"] == meta.get("projectAcronym", [None])[0]
+            further = (meta.get("furtherInformation") or [""])[0]
+            assert row["url"] == portal if 'href="http' not in further else row["url"] != portal
+        assert any(row["url"] != row["canonical_url"] for row in built.rows)
 
     def test_sedia_duplicate_keeps_the_last_record(self) -> None:
         contract = CONTRACTS["sedia"]
@@ -242,6 +260,18 @@ class TestRowBuilding:
         table = spec(map={"name": "@.name", "url": "@.url"}, defaults={"url": "$.file.source_url"})
         built = run(table, {"name": "A"}, {"name": "B", "url": "https://x.pl"})
         assert [row["url"] for row in built.rows] == ["https://example.test/file", "https://x.pl"]
+
+    def test_default_tries_the_paths_in_order(self) -> None:
+        table = spec(map={"name": "@.name", "url": "@.url"}, defaults={"url": ["$.file.page_url", "$.file.source_url"]})
+        listed = build_table(
+            table, {"file": file_meta() | {"page_url": "https://lista.pl"}, "records": [{"name": "A"}]}, file_id=7
+        )
+        assert listed.rows[0]["url"] == "https://lista.pl"
+        assert run(table, {"name": "A"}).rows[0]["url"] == "https://example.test/file"
+
+    def test_when_must_name_a_column(self) -> None:
+        with pytest.raises(ValueError, match="when"):
+            _check_spec(spec(map={"name": "@.name"}, derive={"name": {"coalesce": ["name"], "when": {"nope": 1}}}))
 
     def test_constants_and_value_maps(self) -> None:
         table = spec(

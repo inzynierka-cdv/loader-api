@@ -1,0 +1,178 @@
+import json
+import logging
+from collections.abc import Sequence
+from typing import Any
+
+from sqlalchemy import Connection, text
+
+from app.config import settings
+from app.db.session import engine
+from app.extraction.client import (
+    PROMPT_VERSION,
+    ExtractionResult,
+    Extractor,
+    ExtractorMisconfigured,
+    GeminiExtractor,
+    TransientError,
+)
+from app.extraction.facts import apply_facts, facts_from
+from app.extraction.validate import validate
+
+logger = logging.getLogger(__name__)
+
+LOCK_KEY = "extract_calls"
+# After this many failures in a row the service is down, not one call: stop and leave the rest for later
+MAX_CONSECUTIVE_TRANSIENT = 3
+
+# Calls whose current text has no answer yet from this model and prompt. A FAILED answer counts as an
+# answer: the same text would fail again, and a new prompt version retries it.
+_PENDING_SQL = text(
+    """
+    SELECT i.call_number, i.input_text, i.text_hash
+    FROM silver.v_extraction_input i
+    WHERE NOT EXISTS (
+        SELECT 1 FROM silver.call_extraction e
+        WHERE e.call_number = i.call_number AND e.text_hash = i.text_hash
+          AND e.model = :model AND e.prompt_version = :prompt_version
+    )
+      AND (CAST(:only AS text[]) IS NULL OR i.call_number = ANY(CAST(:only AS text[])))
+    ORDER BY i.call_number
+    LIMIT :limit
+    """
+)
+
+_INSERT_SQL = text(
+    """
+    INSERT INTO silver.call_extraction (
+        call_number, text_hash, model, prompt_version, status, output, rejected, error, input_tokens, output_tokens
+    ) VALUES (
+        :call_number, :text_hash, :model, :prompt_version, :status, CAST(:output AS jsonb), CAST(:rejected AS jsonb),
+        :error, :input_tokens, :output_tokens
+    )
+    ON CONFLICT (call_number, text_hash, model, prompt_version) DO NOTHING
+    """
+)
+
+
+def extract_calls(
+    extractor: Extractor | None = None, limit: int | None = None, only: Sequence[str] | None = None
+) -> dict[str, Any]:
+    """Read the facts of calls whose text the model has not seen yet, and store them in silver.
+
+    Runs outside the file-loading transaction on purpose: an external API with limits and latency must not
+    hold a source's advisory lock. Each call commits on its own, so a stopped run keeps what it finished.
+    `only` limits the run to the given call numbers (a manual retry, the tests).
+    """
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        if extractor is None and not settings.extract_enabled:
+            logger.info("Extraction is disabled (EXTRACT_ENABLED), skipping")
+            _record(conn, "SKIPPED", {"reason": "disabled"})
+            return {"status": "SKIPPED", "reason": "disabled"}
+        if not conn.execute(text("SELECT pg_try_advisory_lock(hashtext(:key))"), {"key": LOCK_KEY}).scalar_one():
+            logger.info("Another extraction is running, skipping")
+            _record(conn, "SKIPPED", {"reason": "locked"})
+            return {"status": "SKIPPED", "reason": "locked"}
+        try:
+            return _run(conn, extractor, limit or settings.extract_batch_limit, only)
+        finally:
+            conn.execute(text("SELECT pg_advisory_unlock(hashtext(:key))"), {"key": LOCK_KEY})
+
+
+def _run(conn: Connection, extractor: Extractor | None, limit: int, only: Sequence[str] | None) -> dict[str, Any]:
+    run_id = conn.execute(
+        text("INSERT INTO ops.runs (kind, status) VALUES ('extract_calls', 'RUNNING') RETURNING id")
+    ).scalar_one()
+    counts = {"succeeded": 0, "failed": 0, "postponed": 0, "facts_rejected": 0, "input_tokens": 0, "output_tokens": 0}
+    model = extractor.model if extractor is not None else settings.llm_model
+    details: dict[str, Any] = {"model": model, "prompt_version": PROMPT_VERSION, **counts}
+    try:
+        if extractor is None:
+            extractor = GeminiExtractor.from_settings()
+        pending = conn.execute(
+            _PENDING_SQL,
+            {
+                "model": extractor.model,
+                "prompt_version": PROMPT_VERSION,
+                "limit": limit,
+                "only": list(only) if only is not None else None,
+            },
+        ).all()
+        consecutive = 0
+        for row in pending:
+            try:
+                result = extractor.extract(row.input_text)
+            except TransientError as error:
+                details["postponed"] += 1
+                consecutive += 1
+                logger.warning("Extraction of %s postponed: %s", row.call_number, error)
+                if consecutive >= MAX_CONSECUTIVE_TRANSIENT:
+                    # Overload, or a request the API refuses every time: the error says which
+                    details["stopped"] = f"{consecutive} calls in a row postponed, last: {error}"
+                    break
+                continue
+            consecutive = 0
+            rejected = _store(extractor.model, row, result)
+            details["succeeded" if result.status == "SUCCESS" else "failed"] += 1
+            details["facts_rejected"] += rejected
+            details["input_tokens"] += result.input_tokens or 0
+            details["output_tokens"] += result.output_tokens or 0
+    except ExtractorMisconfigured as error:
+        # Retrying the message cannot help: record it and let the command be acked
+        logger.error("Extraction is misconfigured: %s", error)
+        _close(conn, run_id, "FAILED", {**details, "error": str(error)})
+        return {"status": "FAILED", **details, "error": str(error)}
+    except Exception as error:
+        _close(conn, run_id, "FAILED", {**details, "error": str(error)})
+        raise
+    # A full batch means more calls may wait for the next run
+    details["batch_full"] = len(pending) == limit
+    _close(conn, run_id, "SUCCESS", details)
+    logger.info("Extraction finished: %s", details)
+    return {"status": "SUCCESS", **details}
+
+
+def _store(model: str, row: Any, result: ExtractionResult) -> int:
+    """Save the answer and, when it succeeded, replace the call's model facts: one transaction per call."""
+    output, rejected = None, []
+    if result.extraction is not None:
+        output, rejected = validate(result.extraction, row.input_text)
+    with engine.begin() as tx:
+        inserted = tx.execute(
+            _INSERT_SQL,
+            {
+                "call_number": row.call_number,
+                "text_hash": row.text_hash,
+                "model": model,
+                "prompt_version": PROMPT_VERSION,
+                "status": result.status,
+                "output": None if output is None else json.dumps(output, ensure_ascii=False),
+                "rejected": json.dumps(rejected, ensure_ascii=False),
+                "error": result.error,
+                "input_tokens": result.input_tokens,
+                "output_tokens": result.output_tokens,
+            },
+        ).rowcount
+        # A FAILED answer keeps the facts of the last good one: stale facts beat none
+        if inserted and result.status == "SUCCESS" and output is not None:
+            apply_facts(tx, row.call_number, facts_from(output))
+    return len(rejected)
+
+
+def _record(conn: Connection, status: str, details: dict[str, Any]) -> None:
+    conn.execute(
+        text(
+            "INSERT INTO ops.runs (kind, status, finished_at, details) "
+            "VALUES ('extract_calls', :status, now(), CAST(:details AS jsonb))"
+        ),
+        {"status": status, "details": json.dumps(details)},
+    )
+
+
+def _close(conn: Connection, run_id: int, status: str, details: dict[str, Any]) -> None:
+    conn.execute(
+        text(
+            "UPDATE ops.runs SET status = :status, finished_at = now(), details = CAST(:details AS jsonb) "
+            "WHERE id = :id"
+        ),
+        {"status": status, "details": json.dumps(details), "id": run_id},
+    )

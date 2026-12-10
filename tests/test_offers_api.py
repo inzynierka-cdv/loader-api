@@ -130,3 +130,25 @@ def test_detail_opens_a_closed_call_and_misses_an_unknown_one(conn: Connection, 
     assert found is not None and found.status == "closed"
     assert get_offer(conn, "-1") is None
 
+
+def test_detail_carries_the_page_text_and_the_guessed_line_of_business(conn: Connection, offer, refresh) -> None:
+    from app.extraction.facts import apply_facts, facts_from
+
+    number = offer("portal", **OPEN)
+    apply_facts(conn, number, facts_from({
+        "pkd_guess": {"codes": ["03.12.Z"]},
+        "activity_profiles": {"values": ["FISHING", "AQUACULTURE"]},
+        "regions": {"values": ["podlaskie"]},
+    }))
+    refresh()
+    offer_id = str(_offer_id(conn, number))
+
+    detail = get_offer(conn, offer_id)
+    assert (detail.activity_profiles, detail.activity_confidence) == (["AQUACULTURE", "FISHING"], "inferred")
+    assert (detail.pkd, detail.pkd_confidence) == (["03.12.Z"], "inferred")
+    assert (detail.regions, detail.regions_confidence) == (["podlaskie"], "llm")
+    assert detail.page_text is None  # no page landed for this call
+
+    listed = next(o for o in search_offers(conn) if o.offer_id == offer_id)
+    assert listed.activity_profiles == ["AQUACULTURE", "FISHING"]
+    assert not hasattr(listed, "page_text")  # the list never carries the page

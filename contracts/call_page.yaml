@@ -1,0 +1,33 @@
+source: call_page
+format: html
+raw_table: bronze.call_page
+raw_mode: jsonb
+# One landed file is one call's page, on whatever site the listing links to. Ingest fetches the URLs this
+# loader publishes after each mart refresh (control/call_page_targets.json) and sets source_url to the URL
+# exactly as listed, so the page joins its calls on it (silver.v_call_page).
+parser:
+  page: {}
+core:
+  - table: silver.call_page
+    from: "$.records[*]"
+    key: [url]
+    event_time: last_seen_at
+    map:
+      url: "$.file.source_url"
+      title: "@.title"
+      text: "@.text"
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
+    clean:
+      # Kept exactly as the call lists it: the join key with silver.call
+      url: [text]
+      title: [text, { truncate: { max_chars: 500 } }]
+      last_run_id: [text]
+      last_seen_at: [date]
+    required: [url, text, last_run_id, last_seen_at]
+    row_hash_exclude: [last_run_id, last_seen_at]
+    with_file_id: true
+    track_updated_at: true
+quality:
+  - min_rows: { silver.call_page: 1 }
+marts: [mart_offer]

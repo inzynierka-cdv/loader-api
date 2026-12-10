@@ -3,9 +3,9 @@ import logging
 import re
 from typing import Any
 
-from google.cloud.pubsub_v1.subscriber.message import Message
 from sqlalchemy import Connection, text
 
+from app.core.page_targets import publish_page_targets
 from app.core.registry import CONTRACTS
 from app.db.session import engine
 
@@ -13,18 +13,6 @@ logger = logging.getLogger(__name__)
 
 MART_NAME = re.compile(r"mart_[a-z][a-z0-9_]*")
 LOCK_KEY = "refresh_marts"
-
-
-def handle_command(message: Message) -> None:
-    """A scheduler message: `{"cmd": "refresh_marts"}`. Unknown commands are logged and dropped."""
-    try:
-        command = json.loads(message.data).get("cmd")
-    except (ValueError, AttributeError):
-        command = None
-    if command != "refresh_marts":
-        logger.warning("Ignoring command message %s: %r", message.message_id, message.data[:200])
-        return
-    refresh_marts()
 
 
 def declared_marts() -> list[str]:
@@ -84,10 +72,19 @@ def _refresh(conn: Connection) -> dict[str, Any]:
     except Exception as error:
         _close(conn, run_id, "FAILED", {"error": str(error)})
         raise
-    details = {"marts": refreshed, "files_published": published}
+    details = {"marts": refreshed, "files_published": published, "page_targets": _publish_page_targets(conn)}
     _close(conn, run_id, "SUCCESS", details)
     logger.info("Refreshed %s, published %d files", refreshed, published)
     return {"status": "SUCCESS", **details}
+
+
+def _publish_page_targets(conn: Connection) -> dict[str, object]:
+    """Tell ingest which call pages to fetch. Best effort: a bucket hiccup must not fail a done refresh."""
+    try:
+        return publish_page_targets(conn)
+    except Exception as error:
+        logger.warning("Could not publish the call page targets: %s", error)
+        return {"error": str(error)}
 
 
 def _record(conn: Connection, status: str, details: dict[str, Any]) -> None:

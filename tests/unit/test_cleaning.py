@@ -286,5 +286,11 @@ class TestDerive:
         assert derive_value(rule, {"a": 1}, current=False) is False
         assert derive_value(rule, {"a": 1}, current=None) is True
 
+    def test_when_applies_the_rule_only_to_matching_rows(self) -> None:
+        rule = {"coalesce": ["better", "url"], "when": {"kind": "cascade"}}
+        assert derive_value(rule, {"kind": "cascade", "better": "b", "url": "u"}, current="u") == "b"
+        assert derive_value(rule, {"kind": "cascade", "better": None, "url": "u"}, current="u") == "u"
+        assert derive_value(rule, {"kind": "grant", "better": "b", "url": "u"}, current="u") == "u"
+
     def test_then_cleans_the_result(self) -> None:
         assert derive_value({"format": " {a} ", "then": ["upper"]}, {"a": "ala"}) == "ALA"
