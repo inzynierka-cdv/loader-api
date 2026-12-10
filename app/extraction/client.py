@@ -19,7 +19,7 @@ from google.genai import errors, types
 from app.config import settings
 from app.extraction.schema import CallExtraction
 
-PROMPT_VERSION = "v4"
+PROMPT_VERSION = "v5"
 MAX_OUTPUT_TOKENS = 8000
 # Attempts per call, the first included: the SDK backs off on 408, 429 and 5xx and on dropped connections
 ATTEMPTS = 3
@@ -38,6 +38,9 @@ Zasady:
   Fakt bez cytatu z tekstu zostanie odrzucony.
 - amount to dofinansowanie jednego projektu, nie budżet ani alokacja całego naboru. Zamieniaj zapisy
   typu "2 mln zł" na pełne liczby (2000000).
+- budget to budżet całego naboru (alokacja, pula środków na nabór), też jako pełna liczba.
+- institution to instytucja ogłaszająca lub prowadząca nabór (np. agencja, fundusz, urząd marszałkowski),
+  nazwana tak jak w tekście. Portal, na którym opublikowano ogłoszenie, nie jest instytucją.
 - aid_intensity i own_contribution podawaj w procentach (0-100).
 - sizes: "MŚP" oznacza micro, small i medium; "duże przedsiębiorstwa" to large.
 - pkd: tylko kody PKD wymienione w tekście dosłownie.

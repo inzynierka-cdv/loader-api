@@ -18,7 +18,8 @@ Program: FENG.01.01
 Dla kogo: mikro, małe i średnie przedsiębiorstwa
 Opis: Dofinansowanie projektu wynosi od 1 mln zł do 20 mln zł. Poziom dofinansowania do 70% kosztów.
 Wsparcie w formie dotacji. Wykluczone PKD 01.11.Z.
-Wnioskodawca: organizacja rybacka prowadząca chów lub hodowlę ryb w wodach śródlądowych."""
+Wnioskodawca: organizacja rybacka prowadząca chów lub hodowlę ryb w wodach śródlądowych.
+NARODOWE CENTRUM BADAŃ I ROZWOJU ogłasza nabór. Jaka jest pula środków na nabór wniosków? 350 mln PLN"""
 FISHING_QUOTE = "organizacja rybacka prowadząca chów lub hodowlę ryb w wodach śródlądowych"
 
 
@@ -115,6 +116,38 @@ def test_pkd_code(raw: str, code: str | None) -> None:
 
 def test_normalize() -> None:
     assert normalize("  Ala\n ma „KOTA” – i psa ") == 'ala ma "kota" - i psa'
+
+
+class TestDetails:
+    def test_budget_and_institution_from_the_text_are_kept(self) -> None:
+        kept, rejected = validate(
+            extraction(
+                budget={"amount": 350_000_000, "currency": "PLN", "evidence": "350 mln PLN"},
+                institution={"name": " Narodowe  Centrum Badań i Rozwoju", "evidence": "CENTRUM BADAŃ I ROZWOJU ogłasza"},
+            ),
+            TEXT,
+        )
+        assert rejected == []
+        assert kept["budget"]["amount"] == 350_000_000
+        assert kept["institution"]["name"] == "Narodowe Centrum Badań i Rozwoju"
+
+    def test_an_institution_named_differently_than_in_the_text_is_rejected(self) -> None:
+        # An expanded or invented name would replace the source's own, so it must be the text's
+        _, rejected = validate(
+            extraction(institution={"name": "NCBR", "evidence": "CENTRUM BADAŃ I ROZWOJU ogłasza"}), TEXT
+        )
+        assert [r["reason"] for r in rejected] == ["name_not_in_text"]
+
+    def test_a_zero_budget_is_rejected(self) -> None:
+        _, rejected = validate(extraction(budget={"amount": 0, "currency": "PLN", "evidence": "350 mln PLN"}), TEXT)
+        assert [r["reason"] for r in rejected] == ["out_of_range"]
+
+    def test_details_become_facts(self) -> None:
+        facts = facts_from(
+            {"budget": {"amount": 3.5e8, "currency": "PLN"}, "institution": {"name": "Narodowe Centrum Badań i Rozwoju"}}
+        )
+        assert (facts.budget, facts.institution) == ((3.5e8, "PLN"), "Narodowe Centrum Badań i Rozwoju")
+        assert facts.criteria == []
 
 
 class TestFacts:

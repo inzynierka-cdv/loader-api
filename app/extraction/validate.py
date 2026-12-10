@@ -11,8 +11,10 @@ from typing import Any
 
 from app.extraction.schema import (
     AmountFact,
+    BudgetFact,
     CallExtraction,
     Fact,
+    InstitutionFact,
     PercentFact,
     PercentRangeFact,
     PkdFact,
@@ -60,7 +62,7 @@ def validate(extraction: CallExtraction, text: str) -> tuple[dict[str, Any], lis
         if fact is None:
             continue
         value = fact.model_dump()
-        problem = _evidence_problem(fact.evidence, haystack) or _value_problem(fact, value)
+        problem = _evidence_problem(fact.evidence, haystack) or _value_problem(fact, value, haystack)
         if problem:
             rejected.append({"field": name, "reason": problem, "fact": fact.model_dump()})
         else:
@@ -77,7 +79,7 @@ def _evidence_problem(evidence: str, haystack: str) -> str | None:
     return None
 
 
-def _value_problem(fact: Fact, value: dict[str, Any]) -> str | None:
+def _value_problem(fact: Fact, value: dict[str, Any], haystack: str) -> str | None:
     """Checks the value in place: PKD codes are normalised, duplicates removed."""
     if "values" in value:
         value["values"] = list(dict.fromkeys(value["values"]))
@@ -97,6 +99,14 @@ def _value_problem(fact: Fact, value: dict[str, Any]) -> str | None:
         return None if value["codes"] else "empty"
     if isinstance(fact, AmountFact):
         return _range_problem(value["min"], value["max"], upper=None)
+    if isinstance(fact, BudgetFact):
+        return None if value["amount"] > 0 else "out_of_range"
+    if isinstance(fact, InstitutionFact):
+        value["name"] = _SPACE.sub(" ", value["name"]).strip()
+        if not value["name"]:
+            return "empty"
+        # A name the model expanded or made up would replace the source's own; it must be the text's
+        return None if normalize(value["name"]) in haystack else "name_not_in_text"
     if isinstance(fact, PercentRangeFact):
         return _range_problem(value["min_percent"], value["max_percent"], upper=100)
     if isinstance(fact, PercentFact):

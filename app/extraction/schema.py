@@ -144,6 +144,25 @@ class AmountFact(Fact):
     currency: Currency
 
 
+class BudgetFact(Fact):
+    amount: float = Field(
+        description=(
+            "Budżet całego naboru (alokacja, pula środków, kwota przeznaczona na dofinansowanie wszystkich "
+            "projektów), w pełnych jednostkach waluty."
+        )
+    )
+    currency: Currency
+
+
+class InstitutionFact(Fact):
+    name: str = Field(
+        description=(
+            "Nazwa instytucji, która ogłasza lub prowadzi nabór, tak jak w tekście, np. 'Narodowe Centrum Badań "
+            "i Rozwoju'. Nie portal, na którym nabór opublikowano."
+        )
+    )
+
+
 class PercentRangeFact(Fact):
     min_percent: float | None = Field(description="Najniższy poziom dofinansowania w % kosztów kwalifikowalnych.")
     max_percent: float | None = Field(description="Najwyższy poziom dofinansowania w % kosztów kwalifikowalnych.")
@@ -175,6 +194,8 @@ class CallExtraction(BaseModel):
     pkd_guess: PkdGuessFact | None
     activity_profiles: ActivitiesFact | None
     amount: AmountFact | None
+    budget: BudgetFact | None
+    institution: InstitutionFact | None
     aid_intensity: PercentRangeFact | None
     own_contribution: PercentFact | None
     support_form: SupportFormFact | None

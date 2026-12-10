@@ -347,3 +347,30 @@ class TestGold:
         row = mart_offer(conn, number)
         assert row["activity_profiles"] == ["TOURISM"]
         assert (row["pkd"], row["pkd_confidence"]) == ([], None)
+
+    def test_budget_and_institution_fill_only_what_the_source_lacks(self, conn: Connection, offer) -> None:
+        number = offer()
+        apply(
+            conn,
+            number,
+            budget={"amount": 350_000_000, "currency": "PLN"},
+            institution={"name": "Narodowe Centrum Badań i Rozwoju"},
+        )
+        row = mart_offer(conn, number)
+        assert (float(row["budget_pln"]), row["institution"]) == (350_000_000.0, "Narodowe Centrum Badań i Rozwoju")
+
+        stated = offer(budget_pln=1000, institution_name="PARP")
+        apply(conn, stated, budget={"amount": 5, "currency": "PLN"}, institution={"name": "Inna"})
+        row = mart_offer(conn, stated)
+        assert (float(row["budget_pln"]), row["institution"]) == (1000.0, "PARP")
+
+    def test_a_budget_in_another_currency_is_not_a_pln_budget(self, conn: Connection, offer) -> None:
+        number = offer()
+        apply(conn, number, budget={"amount": 10_000_000, "currency": "EUR"})
+        assert mart_offer(conn, number)["budget_pln"] is None
+
+    def test_a_new_answer_without_details_clears_them(self, conn: Connection, offer) -> None:
+        number = offer()
+        apply(conn, number, institution={"name": "NFOŚiGW"})
+        apply(conn, number)
+        assert mart_offer(conn, number)["institution"] is None

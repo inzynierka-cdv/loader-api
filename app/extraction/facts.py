@@ -31,6 +31,8 @@ class Facts:
     themes: list[str] = field(default_factory=list)
     pkd: list[tuple[str, str, str]] = field(default_factory=list)  # (code, polarity, confidence)
     activities: list[str] = field(default_factory=list)
+    budget: tuple[float, str] | None = None  # (amount, currency) of the whole call
+    institution: str | None = None
 
 
 def facts_from(output: dict[str, Any]) -> Facts:
@@ -64,6 +66,8 @@ def facts_from(output: dict[str, Any]) -> Facts:
         + [(code, "excluded", CONFIDENCE) for code in pkd.get("excluded", [])]
         + [(code, "allowed", INFERRED) for code in (output.get("pkd_guess") or {}).get("codes", [])],
         activities=list((output.get("activity_profiles") or {}).get("values", [])),
+        budget=(budget["amount"], budget["currency"]) if (budget := output.get("budget")) else None,
+        institution=(output.get("institution") or {}).get("name"),
     )
 
 
@@ -154,4 +158,15 @@ def apply_facts(conn: Connection, call_number: str, facts: Facts) -> None:
                 "VALUES (:n, :profile, 'inferred') ON CONFLICT DO NOTHING"
             ),
             [{**params, "profile": profile} for profile in facts.activities],
+        )
+
+    conn.execute(text("DELETE FROM silver.call_llm_detail WHERE call_number = :n"), params)
+    if facts.budget or facts.institution:
+        budget, currency = facts.budget or (None, None)
+        conn.execute(
+            text(
+                "INSERT INTO silver.call_llm_detail (call_number, budget, budget_currency, institution) "
+                "VALUES (:n, :budget, :currency, :institution)"
+            ),
+            {**params, "budget": budget, "currency": currency, "institution": facts.institution},
         )

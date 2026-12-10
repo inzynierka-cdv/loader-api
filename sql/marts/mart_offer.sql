@@ -1,7 +1,7 @@
 -- One current canonical offer. The same call listed by several sources shares offer_id.
 -- Status comes from the dates. A missing region, PKD, theme or applicant group stays an empty array.
--- Facts the model read from the call's text (confidence 'llm') only fill gaps: a region, amount or
--- support form any source states wins, and `regions_confidence` / `pkd_confidence` tell the backend
+-- Facts the model read from the call's text (confidence 'llm') only fill gaps: a region, amount, budget,
+-- institution or support form any source states wins, and `regions_confidence` / `pkd_confidence` tell the backend
 -- when a value came from the model, so its rule can treat it as soft.
 -- page_text is the readable text of the call's own page (source call_page), shown on the call's page in the app.
 -- activity_profiles: the lines of business a call is for (silver.call_activity), today the model's guess
@@ -140,6 +140,19 @@ llm_support AS (
     WHERE code = 'SUPPORT_FORM'
     GROUP BY offer_id
 ),
+-- Budget and institution the model read off the text, from the best-ranked call that has each
+llm_budget AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, d.budget
+    FROM ranked n
+    JOIN silver.call_llm_detail d ON d.call_number = n.call_number AND d.budget_currency = 'PLN'
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+),
+llm_institution AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, d.institution
+    FROM ranked n
+    JOIN silver.call_llm_detail d ON d.call_number = n.call_number AND d.institution IS NOT NULL
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+),
 page AS (
     SELECT DISTINCT ON (n.offer_id) n.offer_id, p.url AS page_url, p.text AS page_text,
            p.last_seen_at AS page_fetched_at
@@ -151,7 +164,7 @@ SELECT w.offer_id,
        w.source,
        s.sources,
        w.title,
-       COALESCE(i.name, w.institution_name) AS institution,
+       COALESCE(i.name, w.institution_name, li.institution) AS institution,
        w.program,
        w.measure,
        COALESCE(silver.support_form_code(w.support_form), w.support_form, ls.support_form) AS support_form,
@@ -164,7 +177,7 @@ SELECT w.offer_id,
            WHEN w.closes_at IS NOT NULL AND now() > w.closes_at THEN 'closed'
            ELSE 'open'
        END AS status,
-       w.budget_pln,
+       COALESCE(w.budget_pln, lb.budget) AS budget_pln,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_min ELSE w.amount_min END AS amount_min,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_max ELSE w.amount_max END AS amount_max,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL AND la.offer_id IS NOT NULL
@@ -200,6 +213,8 @@ LEFT JOIN llm_regions lr USING (offer_id)
 LEFT JOIN llm_groups lg USING (offer_id)
 LEFT JOIN llm_amount la USING (offer_id)
 LEFT JOIN llm_support ls USING (offer_id)
+LEFT JOIN llm_budget lb USING (offer_id)
+LEFT JOIN llm_institution li USING (offer_id)
 LEFT JOIN page pg USING (offer_id)
 WHERE w.closes_at IS NULL OR w.closes_at >= now() - interval '90 days';
 
