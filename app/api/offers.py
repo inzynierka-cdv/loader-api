@@ -19,6 +19,10 @@ from app.db.session import get_db
 
 router = APIRouter(prefix="/offers", tags=["offers"])
 
+AiField = Literal[
+    "institution", "support_form", "budget_pln", "amount", "regions", "pkd", "activity_profiles", "themes", "groups"
+]
+
 SupportForm = Literal["grant", "lump_sum", "cascade_grant", "loan", "voucher", "other"]
 
 # A call open to the whole country (or the whole EU) matches any region filter
@@ -52,7 +56,8 @@ _OFFER_COLUMNS = """
            groups,
            url,
            for_sme,
-           dla_sme_pewnosc AS for_sme_origin
+           dla_sme_pewnosc AS for_sme_origin,
+           ai_fields
     FROM gold.mart_offer
 """
 # The page text runs to tens of kilobytes per call: only the detail reads it
@@ -111,6 +116,9 @@ class OfferOut(BaseModel):
     url: str | None
     for_sme: bool | None
     for_sme_origin: str | None
+    # Fields whose value a language model read from the call's text ('llm') or guessed from it ('inferred'), keyed
+    # by field name; 'amount' stands for amount_min, amount_max and currency. A field missing here came from a source.
+    ai_fields: dict[AiField, Literal["llm", "inferred"]] = {}
     criteria: list[CriterionOut]
 
 

@@ -50,9 +50,10 @@ VALUE_FIELDS = (
 )
 FIELDS = LABELLED_FIELDS + VALUE_FIELDS
 TOLERANCE = 0.01
-# USD per million tokens of the default model (gemini-3.1-flash-lite, Standard tier, Gemini API price list,
-# December 2026). Vertex AI may bill differently: check its price list and pass --price-in/--price-out.
-PRICE_IN, PRICE_OUT = 0.25, 1.50
+# USD per million tokens of the default model (gemini-3.8-flash, global endpoint, December 2026: the price
+# doubles to 1.50/7.50 on 1 January 2027). Prices change: check the Vertex AI price list and pass
+# --price-in/--price-out.
+PRICE_IN, PRICE_OUT = 0.75, 3.75
 GROUPS = ("startup", "consortium", "research_body", "local_authority")
 
 

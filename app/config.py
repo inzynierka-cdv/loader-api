@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     # run costs money and needs Vertex AI credentials (ADC), which the emulator setup does not have.
     extract_enabled: bool = False
     # A model enabled in the project (Vertex AI Model Garden)
-    llm_model: str = "gemini-3.1-flash-lite"
+    llm_model: str = "gemini-3.8-flash"
     # minimal | low | medium | high; empty sends no thinking setting, for a model that does not take one
     llm_thinking_level: str | None = "low"
     # The project with the model enabled in Model Garden; the Pub/Sub project when not set
