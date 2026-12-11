@@ -147,8 +147,10 @@ def test_detail_carries_the_page_text_and_the_guessed_line_of_business(conn: Con
     assert (detail.activity_profiles, detail.activity_confidence) == (["AQUACULTURE", "FISHING"], "inferred")
     assert (detail.pkd, detail.pkd_confidence) == (["03.12.Z"], "inferred")
     assert (detail.regions, detail.regions_confidence) == (["podlaskie"], "llm")
+    assert detail.ai_fields == {"pkd": "inferred", "activity_profiles": "inferred", "regions": "llm"}
     assert detail.page_text is None  # no page landed for this call
 
     listed = next(o for o in search_offers(conn) if o.offer_id == offer_id)
     assert listed.activity_profiles == ["AQUACULTURE", "FISHING"]
+    assert listed.ai_fields == detail.ai_fields
     assert not hasattr(listed, "page_text")  # the list never carries the page

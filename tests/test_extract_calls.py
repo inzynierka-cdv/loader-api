@@ -299,6 +299,9 @@ class TestGold:
         # Only the kinds whose rule is soft: research_body could exclude the call
         assert "startup" in row["groups"] and "research_body" not in row["groups"]
         assert (row["pkd"], row["pkd_confidence"]) == (["62.01.Z"], "llm")
+        assert row["ai_fields"] == {
+            "regions": "llm", "amount": "llm", "support_form": "llm", "groups": "llm", "pkd": "llm"
+        }
 
     def test_stated_offer_values_are_kept(self, conn: Connection, offer) -> None:
         number = offer(region="lubelskie", amount_max=50000, support_form="grant")
@@ -312,16 +315,19 @@ class TestGold:
         row = mart_offer(conn, number)
         assert (row["regions"], row["regions_confidence"]) == (["lubelskie"], "rules")
         assert (float(row["amount_max"]), row["support_form"]) == (50000.0, "grant")
+        assert row["ai_fields"] == {}
 
     def test_model_themes_replace_regex_themes_and_come_back_without_them(self, conn: Connection, offer) -> None:
         number = offer(description="Projekty eksportowe i targi zagraniczne")
         assert mart_offer(conn, number)["themes"] == ["EXPORT"]
 
         apply(conn, number, themes={"values": ["TRAINING"]})
-        assert mart_offer(conn, number)["themes"] == ["TRAINING"]
+        row = mart_offer(conn, number)
+        assert (row["themes"], row["ai_fields"]) == (["TRAINING"], {"themes": "llm"})
 
         apply(conn, number)
-        assert mart_offer(conn, number)["themes"] == ["EXPORT"]
+        row = mart_offer(conn, number)
+        assert (row["themes"], row["ai_fields"]) == (["EXPORT"], {})
 
     def test_guessed_profiles_and_pkd_reach_the_offer(self, conn: Connection, offer) -> None:
         number = offer()
@@ -334,6 +340,7 @@ class TestGold:
         row = mart_offer(conn, number)
         assert (row["activity_profiles"], row["activity_confidence"]) == (["AQUACULTURE", "FISHING"], "inferred")
         assert (row["pkd"], row["pkd_confidence"]) == (["03.12.Z", "03.22.Z"], "inferred")
+        assert row["ai_fields"] == {"pkd": "inferred", "activity_profiles": "inferred"}
 
     def test_a_stated_pkd_beats_a_guessed_one(self, conn: Connection, offer) -> None:
         number = offer()
@@ -358,16 +365,19 @@ class TestGold:
         )
         row = mart_offer(conn, number)
         assert (float(row["budget_pln"]), row["institution"]) == (350_000_000.0, "Narodowe Centrum Badań i Rozwoju")
+        assert row["ai_fields"] == {"budget_pln": "llm", "institution": "llm"}
 
         stated = offer(budget_pln=1000, institution_name="PARP")
         apply(conn, stated, budget={"amount": 5, "currency": "PLN"}, institution={"name": "Inna"})
         row = mart_offer(conn, stated)
         assert (float(row["budget_pln"]), row["institution"]) == (1000.0, "PARP")
+        assert row["ai_fields"] == {}
 
     def test_a_budget_in_another_currency_is_not_a_pln_budget(self, conn: Connection, offer) -> None:
         number = offer()
         apply(conn, number, budget={"amount": 10_000_000, "currency": "EUR"})
-        assert mart_offer(conn, number)["budget_pln"] is None
+        row = mart_offer(conn, number)
+        assert (row["budget_pln"], row["ai_fields"]) == (None, {})
 
     def test_a_new_answer_without_details_clears_them(self, conn: Connection, offer) -> None:
         number = offer()

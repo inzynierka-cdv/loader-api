@@ -6,6 +6,8 @@
 -- page_text is the readable text of the call's own page (source call_page), shown on the call's page in the app.
 -- activity_profiles: the lines of business a call is for (silver.call_activity), today the model's guess
 -- ('inferred'). PKD the model guessed has pkd_confidence 'inferred' and loses to any code stated anywhere.
+-- ai_fields: every output field whose value came from the model, as {field: 'llm' | 'inferred'}, so the app can mark
+-- it. 'amount' covers amount_min, amount_max and currency; 'groups' is listed when the model added a group.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -84,7 +86,8 @@ theme_src AS (
     ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
 ),
 themes AS (
-    SELECT s.offer_id, ARRAY_AGG(DISTINCT t.theme_code ORDER BY t.theme_code) AS themes
+    SELECT s.offer_id, ARRAY_AGG(DISTINCT t.theme_code ORDER BY t.theme_code) AS themes,
+           MIN(t.confidence) FILTER (WHERE t.confidence IN ('llm', 'inferred')) AS themes_confidence
     FROM theme_src s
     JOIN silver.call_theme t ON t.call_number = s.call_number AND silver.confidence_rank(t.confidence) = s.tier
     GROUP BY s.offer_id
@@ -200,7 +203,20 @@ SELECT w.offer_id,
        pg.page_text,
        pg.page_fetched_at,
        w.last_seen_at,
-       w.last_seen_at < now() - interval '30 days' AS stale
+       w.last_seen_at < now() - interval '30 days' AS stale,
+       jsonb_strip_nulls(jsonb_build_object(
+           'institution', CASE WHEN i.name IS NULL AND w.institution_name IS NULL AND li.institution IS NOT NULL
+                               THEN 'llm' END,
+           'support_form', CASE WHEN w.support_form IS NULL AND ls.support_form IS NOT NULL THEN 'llm' END,
+           'budget_pln', CASE WHEN w.budget_pln IS NULL AND lb.budget IS NOT NULL THEN 'llm' END,
+           'amount', CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL
+                               AND COALESCE(la.amount_min, la.amount_max) IS NOT NULL THEN 'llm' END,
+           'regions', CASE WHEN rg.regions IS NULL AND lr.regions IS NOT NULL THEN 'llm' END,
+           'pkd', CASE WHEN pk.pkd_confidence IN ('llm', 'inferred') THEN pk.pkd_confidence END,
+           'activity_profiles', CASE WHEN ac.activity_confidence IN ('llm', 'inferred') THEN ac.activity_confidence END,
+           'themes', tm.themes_confidence,
+           'groups', CASE WHEN NOT COALESCE(lg.groups, '{}') <@ COALESCE(gr.groups, '{}') THEN 'llm' END
+       )) AS ai_fields
 FROM winner w
 JOIN sources s USING (offer_id)
 LEFT JOIN silver.institution i ON i.code = w.institution_code
