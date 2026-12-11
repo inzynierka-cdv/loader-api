@@ -14,7 +14,7 @@ x-loader: &loader
     STORAGE_EMULATOR_HOST: http://gcs:4443
     # LLM extraction (Vertex AI), off unless EXTRACT_ENABLED=true in .env
     EXTRACT_ENABLED: ${EXTRACT_ENABLED:-false}
-    LLM_MODEL: ${LLM_MODEL:-gemini-3.1-flash-lite}
+    LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
     LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL-low}
     VERTEX_PROJECT_ID: ${VERTEX_PROJECT_ID:-}
     VERTEX_REGION: ${VERTEX_REGION:-global}
