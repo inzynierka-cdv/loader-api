@@ -16,13 +16,18 @@ LANGUAGE sql IMMUTABLE AS $$
     END
 $$;
 
--- 009 dropped the checks of 007 while renaming the columns; they come back with the new value
+-- 009 dropped only the checks that still held Polish values, so whether these checks exist depends on the
+-- database's history: a database migrated from 001 has them, one that went through the renames does not.
+-- Drop them if present and add them back with the new value.
 ALTER TABLE silver.criterion
+    DROP CONSTRAINT IF EXISTS criterion_confidence_check,
+    DROP CONSTRAINT IF EXISTS criterion_strictness_check,
     ADD CONSTRAINT criterion_confidence_check
         CHECK (confidence IN ('source_filter', 'column', 'document', 'llm', 'heuristic', 'unknown')),
     ADD CONSTRAINT criterion_strictness_check CHECK (strictness IN ('hard', 'soft'));
 
 ALTER TABLE silver.call_theme
+    DROP CONSTRAINT IF EXISTS call_theme_confidence_check,
     ADD CONSTRAINT call_theme_confidence_check
         CHECK (confidence IN ('source_filter', 'column', 'document', 'llm', 'heuristic', 'unknown'));
 
