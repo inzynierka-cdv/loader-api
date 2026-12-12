@@ -12,11 +12,13 @@ class Settings(BaseSettings):
     pubsub_landing_subscription: str = Field(
         default="loader-landing", validation_alias=AliasChoices("SUBSCRIPTION", "PUBSUB_LANDING_SUBSCRIPTION")
     )
-    # Commands such as `{"cmd": "refresh_marts"}` published by Cloud Scheduler. Off by default: on GCP the
-    # subscription does not exist yet (not in Terraform), and a listener on a missing subscription would stop,
-    # turning /health into 503. docker-compose.yml turns it on for the emulator.
+    # Commands such as `{"cmd": "refresh_marts"}` published by Cloud Scheduler. On GCP: `loader-commands` from
+    # Terraform (COMMANDS_SUBSCRIPTION). Off when unset: a listener on a missing subscription would stop, turning
+    # /health into 503. docker-compose.yml turns it on for the emulator.
     pubsub_commands_topic: str = "loader-commands"
-    pubsub_commands_subscription: str | None = None
+    pubsub_commands_subscription: str | None = Field(
+        default=None, validation_alias=AliasChoices("COMMANDS_SUBSCRIPTION", "PUBSUB_COMMANDS_SUBSCRIPTION")
+    )
     gcs_bucket: str = Field(default="loader-local", validation_alias=AliasChoices("BUCKET_NAME", "GCS_BUCKET"))
 
     # Facts read from call texts by Gemini on Vertex AI (`{"cmd": "extract_calls"}`). Off by default: every

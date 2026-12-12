@@ -79,7 +79,7 @@ Wszystko na jednej VM, bez orkiestratora.
 
 - **GCS:** `landing/<źródło>/<rrrr-mm-dd>/<plik>` (tylko dopisywanie) i `quarantine/<źródło>/<data>/<plik>` + `…error.json`.
 - **Pub/Sub:** bucket publikuje `OBJECT_FINALIZE` na `landing-events`. Loader czyta subskrypcję `loader-landing` w trybie PULL (ack deadline 600 s, max 5 prób, DLQ `landing-events-dlq`, `max_messages = 2`).
-- **Cloud Scheduler:** co 15 min publikuje `{"cmd": "refresh_marts"}` na `loader-commands`.
+- **Cloud Scheduler:** co 6 h publikuje `{"cmd": "refresh_marts"}` i godzinę później `{"cmd": "extract_calls"}` na `loader-commands` (harmonogram w `infra`, `local.loader_commands`, zgrany z pullami ingesta). Loader czyta subskrypcję z `COMMANDS_SUBSCRIPTION` w `/etc/app/config.env`.
 - **VM:** Compute Engine bez publicznego IP, `docker-compose` z kontenerami `postgres` i `loader` (jeden proces Pythona: subscriber Pub/Sub + FastAPI z `GET /health` i API do odczytu naborów `GET /offers`, `GET /offers/{id}` w `app/api/offers.py`). Nocny `pg_dump` do bucketa, sekrety w Secret Manager, logi i alerty w Cloud Monitoring (Ops Agent).
 - **Schematy Postgresa** (bronze / silver / gold):
   - `bronze`: dane 1:1 ze źródła jako tekst + `_file_id`, `_row_num`, `_ingested_at`, partycje po dacie wczytania.
