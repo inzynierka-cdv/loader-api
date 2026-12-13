@@ -1,6 +1,8 @@
 # Loader
 
-FastAPI + SQLAlchemy + PostgreSQL. Local development only for now.
+FastAPI + SQLAlchemy + PostgreSQL. Reads files from the GCS landing zone (Pub/Sub notifications), loads them
+through bronze → silver → gold, and serves the result at `GET /offers`. Runs locally with emulators and on GCP
+on `vm-loader`.
 
 ## Run
 
@@ -34,6 +36,31 @@ docker compose exec -it loader python -m scripts.upload_to_landing tests/fixture
 ```
 
 Watch `docker compose logs loader` and the tables `ops.files`, `bronze.*`, and `silver.*`.
+
+## Commands (Cloud Scheduler)
+
+On GCP, Cloud Scheduler publishes `{"cmd": "refresh_marts"}` and `{"cmd": "extract_calls"}` every 6 hours.
+Locally, send one by hand:
+
+```bash
+docker compose exec -it loader python -m scripts.send_command refresh_marts
+```
+
+## LLM extraction (Vertex AI)
+
+`extract_calls` reads call texts with Gemini on Vertex AI. It is off by default (`EXTRACT_ENABLED=false`)
+because every run costs money. To try it locally, run `gcloud auth application-default login`, then set
+`EXTRACT_ENABLED`, `VERTEX_PROJECT_ID` and `GCLOUD_CONFIG_DIR` in `.env` (see `.env.example`), and run:
+
+```bash
+docker compose exec -it loader python -m scripts.extract_calls --limit 5
+```
+
+## Deployment
+
+A push to `main` builds the image and deploys it to `vm-loader` (`.github/workflows/deploy.yml`, which uses the
+shared workflow from the `deploy` repo). The production compose file and settings such as `EXTRACT_ENABLED`
+live in `deploy/loader/compose.yaml`; resource names come from Terraform in `infra`.
 
 ## Tests
 

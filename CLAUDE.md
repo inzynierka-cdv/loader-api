@@ -24,7 +24,9 @@ Poza zakresem tego repo: `web` (frontend), `api` (backend aplikacji, podpisane U
 
 ## Stan obecny
 
-Działa ścieżka od pliku w `landing/` do `silver` dla źródła `parp_calls` (manifest JSON, `bronze` jako `jsonb`, wspólny `silver`). Reszta sekcji „Architektura docelowa” to plan: nie ma martów ani `refresh_marts`, statusu `PUBLISHED`, trybu passthrough, parserów innych niż JSON, `ops.rejected_rows` ani `ops.runs`.
+Działa cały potok od pliku w `landing/` do `gold` dla kilku źródeł (`contracts/*.yaml`: `parp_calls`, `portal`, `xlsx`, `feng`, `sedia`, `ted`, `bzp`, `govpl`, `call_page`; formaty JSON, XLSX i HTML, parsery w `app/core/parsers/`). Są marty (`sql/marts/*.sql`, odświeżane komendą `refresh_marts`, status `PUBLISHED`), `ops.rejected_rows`, `ops.runs` i API odczytu `GET /offers`, z którego korzysta `backend-api`. Loader działa na GCP (`vm-loader`, zob. „Wdrożenie”). Różnice względem sekcji „Architektura docelowa” są w „TODO”.
+
+- `app/handlers/commands.py` obsługuje komendy z drugiej subskrypcji (`{"cmd": "refresh_marts" | "extract_calls"}`), które na GCP publikuje Cloud Scheduler. Nieznana komenda jest logowana i potwierdzana. Lokalnie komendę wyśle `scripts/send_command.py`.
 
 - `app/subscriber.py` działa w tym samym procesie co FastAPI, a startuje i zatrzymuje się w `lifespan` (`app/main.py`). Callback wykonuje się w wątku biblioteki, poza requestem, więc `Depends` tam nie działa. Sukces to ack, a wyjątek z handlera to nack. Wyjątek, który wyjdzie poza callback, zatrzymuje subscribera, a wtedy `/health` zwraca 503.
 - `app/handlers/new_file.py` prowadzi flow pliku: rejestracja w `ops.files`, pobranie z GCS, jedna transakcja z advisory lockiem, kwarantanna przy `RejectedFile`, `IntegrityError` i `DataError`. Inne wyjątki oznaczają błąd przejściowy i kończą się nackiem. Brak obiektu w buckecie to status `FAILED` i ack.
@@ -39,13 +41,14 @@ Działa ścieżka od pliku w `landing/` do `silver` dla źródła `parp_calls` (
 
 ## TODO
 
-- Retry policy i DLQ dla `loader-landing` w `scripts/init_emulators.py` i w `infra`. Bez tego wiadomość z ciągłym błędem wraca natychmiast i zalewa logi (zmierzone na emulatorze: 119 dostarczeń w 6 s; retry policy i DLQ działają na emulatorze).
+- Retry policy i DLQ dla subskrypcji plików (`loader-landing` w emulatorze, `landing-loader` na GCP) w `scripts/init_emulators.py` i w `infra` (subskrypcja komend `loader-commands` ma już retry policy). Bez tego wiadomość z ciągłym błędem wraca natychmiast i zalewa logi (zmierzone na emulatorze: 119 dostarczeń w 6 s; retry policy i DLQ działają na emulatorze).
 - Tryb passthrough: teraz plik bez kontraktu trafia do kwarantanny.
 - Partycje `bronze`: teraz wszystko trafia do partycji `DEFAULT`.
 - `COPY` zamiast wierszy wstawianych pojedynczo, gdy dojdą większe pliki.
 - Starszy manifest, który dojdzie po nowszym, nadpisuje `silver` i psuje daty SCD2; nie ma ochrony.
-- Hash, który wraca (A → B → A), otwiera stary wiersz w `silver.dokument_wersja` ze starym `valid_from`, więc historia wersji nachodzi na siebie. Wynika to z klucza `(slot, sha256)`.
-- Pola `silver.nabor` spoza manifestu v1 (np. `program`, `dla_kogo`) są puste.
+- Hash, który wraca (A → B → A), otwiera stary wiersz w `silver.document_version` (dawniej `dokument_wersja`, nazwy po migracji 009) ze starym `valid_from`, więc historia wersji nachodzi na siebie. Wynika to z klucza `(slot, sha256)`.
+- Pola `silver.call` (dawniej `nabor`) spoza manifestu v1 (np. `program`, `dla_kogo`) są puste.
+- Na GCP: VM z publicznym IP i portem 8080 otwartym na internet (uproszczenie MVP, łamie niezmiennik niżej); zawężenie jest w `infra/TODO.md` (P0, task 4). Brak backupów bazy (`infra/TODO.md`, task 2).
 
 ## Komendy
 
@@ -57,6 +60,8 @@ docker compose up --build          # aplikacja na :8000, dokumentacja na /docs, 
 docker compose exec -it loader bash   # powłoka w kontenerze loadera, jako użytkownik `app` (nie root)
 docker compose exec -it postgres psql -U loader -d loader   # przy domyślnych wartościach z .env
 docker compose run --rm init-emulators   # odtwarza temat, subskrypcję i bucket po restarcie emulatora
+docker compose run --rm migrate          # migracje SQL (pomija już zastosowane)
+docker compose exec -it loader python -m scripts.send_command refresh_marts   # komenda jak z Cloud Scheduler
 docker compose exec -it loader python -m scripts.upload_to_landing tests/fixtures/parp_calls_smart_path.json   # wrzuca plik i publikuje OBJECT_FINALIZE
 docker compose exec -it loader pytest   # wszystkie testy; wymagają działającej bazy i wszystko wycofują
 docker compose exec -it loader pytest tests/test_parp_calls.py -k hash   # wybrane testy
@@ -73,12 +78,21 @@ Po zmianie `requirements.txt`, `APP_UID` lub `APP_GID` przebuduj obraz przez `do
 - Wolumen Postgresa 18 jest zamontowany w `/var/lib/postgresql`, a nie w `/var/lib/postgresql/data`, bo ta ścieżka zmieniła się w obrazie 18.
 - Porty `8000` i `5432` są otwarte na wszystkich interfejsach hosta. Dotyczy to tylko lokalnego compose'a i nie może przejść do wersji na VM (zob. niezmienniki).
 
+## Wdrożenie (GCP)
+
+- Push na `main` uruchamia `.github/workflows/deploy.yml`, który woła wspólny workflow z repo `deploy` (`build-deploy.yml`): obraz `loader:<git-sha>` trafia do Artifact Registry, a `deploy.sh loader <sha>` podmienia go na `vm-loader`. Nowa wersja, która nie przejdzie healthchecka (`/health`) w 180 s, jest wycofywana do poprzedniego tagu.
+- Konfiguracja produkcyjna jest w repo `deploy` (`loader/compose.yaml`), nie tutaj: kontener startuje `python -m scripts.migrate && uvicorn ... --port 8000`, a port `8080` VM-ki prowadzi na `8000` w kontenerze. `EXTRACT_ENABLED` ustawia się tam.
+- Nazwy zasobów na GCP pochodzą z Terraforma (`/etc/app/config.env`) i mają pierwszeństwo przed domyślnymi z emulatora (`AliasChoices` w `app/config.py`): `PROJECT_ID`, `BUCKET_NAME` (`<projekt>-landing`), `SUBSCRIPTION` (`landing-loader`, temat `landing`), `COMMANDS_SUBSCRIPTION` (`loader-commands`; bez tej zmiennej nasłuch komend jest wyłączony). Nowe nazwy dodaje się najpierw w `infra`.
+- Vertex AI: na VM-ce bez pliku z kluczem; konto serwisowe `sa-loader` ma `roles/aiplatform.user`. Projekt i region z `VERTEX_PROJECT_ID` (domyślnie projekt GCP) i `VERTEX_REGION` (domyślnie `global`).
+- Migracje: zastosowanej migracji się nie edytuje (już działa na produkcji), poprawka to nowy plik. Każdą nową migrację warto puścić na pustej bazie (`docker compose down -v && docker compose up`), bo produkcja po odtworzeniu VM-ki startuje od zera.
+- Logi na VM-ce: `gcloud compute ssh vm-loader --tunnel-through-iap`, potem `sudo docker logs --tail 100 loader-loader-1`.
+
 ## Architektura docelowa
 
 Wszystko na jednej VM, bez orkiestratora.
 
 - **GCS:** `landing/<źródło>/<rrrr-mm-dd>/<plik>` (tylko dopisywanie) i `quarantine/<źródło>/<data>/<plik>` + `…error.json`.
-- **Pub/Sub:** bucket publikuje `OBJECT_FINALIZE` na `landing-events`. Loader czyta subskrypcję `loader-landing` w trybie PULL (ack deadline 600 s, max 5 prób, DLQ `landing-events-dlq`, `max_messages = 2`).
+- **Pub/Sub:** bucket publikuje `OBJECT_FINALIZE` na `landing-events`. Loader czyta subskrypcję `loader-landing` w trybie PULL (ack deadline 600 s, max 5 prób, DLQ `landing-events-dlq`, `max_messages = 2`). To nazwy i parametry z emulatora; na GCP teraz: temat `landing`, subskrypcja `landing-loader`, ack deadline 60 s, bez retry policy i DLQ.
 - **Cloud Scheduler:** co 6 h publikuje `{"cmd": "refresh_marts"}` i godzinę później `{"cmd": "extract_calls"}` na `loader-commands` (harmonogram w `infra`, `local.loader_commands`, zgrany z pullami ingesta). Loader czyta subskrypcję z `COMMANDS_SUBSCRIPTION` w `/etc/app/config.env`.
 - **VM:** Compute Engine bez publicznego IP, `docker-compose` z kontenerami `postgres` i `loader` (jeden proces Pythona: subscriber Pub/Sub + FastAPI z `GET /health` i API do odczytu naborów `GET /offers`, `GET /offers/{id}` w `app/api/offers.py`). Nocny `pg_dump` do bucketa, sekrety w Secret Manager, logi i alerty w Cloud Monitoring (Ops Agent).
 - **Schematy Postgresa** (bronze / silver / gold):
