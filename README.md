@@ -46,6 +46,25 @@ Locally, send one by hand:
 docker compose exec -it loader python -m scripts.send_command refresh_marts
 ```
 
+## One offer per call
+
+The same call often comes from several sources: the FENG schedule, the national table, the funds portal. Every
+`refresh_marts` first resolves the offers (`app/core/offer_resolution.py`). Listings become one offer when they share
+a call number or a link, or when they match on all of these, with no other candidate on either side:
+
+- programme;
+- action;
+- institution;
+- deadlines within three days.
+
+Two listings with different call numbers never merge. An offer merged into another keeps answering under its old id:
+`GET /offers/{id}` returns the offer it joined, and `GET /offers/aliases?ids=…` lists such ids for clients that store
+them. The refresh records the counts in `ops.runs.details.offers`. To see which listings match:
+
+```bash
+docker compose exec -it postgres psql -U loader -d loader -c "SELECT * FROM silver.v_call_match"
+```
+
 ## LLM extraction (Vertex AI)
 
 `extract_calls` reads call texts with Gemini on Vertex AI. It is off by default (`EXTRACT_ENABLED=false`)
