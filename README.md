@@ -56,6 +56,25 @@ because every run costs money. To try it locally, run `gcloud auth application-d
 docker compose exec -it loader python -m scripts.extract_calls --limit 5
 ```
 
+## Fact coverage and replay
+
+How many live offers have each fact the matching needs, per source, and the change since a saved snapshot
+(`ops.fact_coverage`):
+
+```bash
+docker compose exec -it loader python -m scripts.coverage_report --save before-my-change
+docker compose exec -it loader python -m scripts.coverage_report --compare before-my-change
+```
+
+A contract change reaches only files loaded after it. To rebuild silver with the current contracts from what was
+already loaded (bronze), or by parsing the landed files again, then refresh the marts:
+
+```bash
+docker compose exec -it loader python -m scripts.replay --source sedia
+docker compose exec -it loader python -m scripts.replay --source xlsx --reparse --raw-dir tests/fixtures
+docker compose exec -it loader python -m scripts.refresh_marts
+```
+
 ## Deployment
 
 A push to `main` builds the image and deploys it to `vm-loader` (`.github/workflows/deploy.yml`, which uses the
