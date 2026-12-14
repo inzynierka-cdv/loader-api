@@ -242,7 +242,7 @@ class TestCanonicalOffer:
         xlsx = offer("xlsx", canonical_url=link)
         conn.execute(
             text(
-                "UPDATE silver.call SET call_type = 'konkuencyjny', call_code = 'FEPK.08.01-IZ.00-001/24', "
+                "UPDATE silver.call SET call_type = 'konkuencyjny', call_code = 'FEPK.08.01-IZ.00-901/31', "
                 "_row_hash = 'stated' WHERE call_number = :n"
             ),
             {"n": xlsx},
@@ -253,7 +253,7 @@ class TestCanonicalOffer:
             {"id": _offer_id(conn, portal)},
         ).one()
         assert row.source == "portal"
-        assert (row.selection_mode, row.call_code) == ("competitive", "FEPK.08.01-IZ.00-001/24")
+        assert (row.selection_mode, row.call_code) == ("competitive", "FEPK.08.01-IZ.00-901/31")
 
     def test_listings_of_one_file_that_tie_give_the_offer_the_same_winner_every_time(
         self, conn: Connection, file_id: int

@@ -68,6 +68,16 @@ _OFFER_COLUMNS = """
 _LIST_COLUMNS = _OFFER_COLUMNS.format(page="")
 _DETAIL_COLUMNS = _OFFER_COLUMNS.format(page="page_text, page_url,")
 
+_ALIAS_SQL = text("SELECT offer_id::text FROM gold.mart_offer_alias WHERE alias_id::text = :id")
+_ALIASES_SQL = text(
+    """
+    SELECT alias_id::text AS alias_id, offer_id::text AS offer_id
+    FROM gold.mart_offer_alias
+    WHERE alias_id::text = ANY(:ids)
+    ORDER BY alias_id
+    """
+).bindparams(bindparam("ids", type_=ARRAY(Text)))
+
 _CRITERIA_SQL = text(
     """
     SELECT offer_id::text AS offer_id, code, operator, value_text, value_num, value_num_to, strictness, confidence
@@ -176,8 +186,17 @@ def search_offers(
 
 
 def get_offer(conn: Connection, offer_id: str, criteria: list[str] | None = None) -> OfferDetailOut | None:
-    """One call by id, closed ones included: a saved or shared link must still open."""
-    rows = conn.execute(text(f"{_DETAIL_COLUMNS} WHERE offer_id::text = :id"), {"id": offer_id}).mappings().all()
+    """One call by id, closed ones included: a saved or shared link must still open.
+
+    An offer merged into another answers with that one, under its own id, so the caller can tell and update what it
+    saved.
+    """
+    statement = text(f"{_DETAIL_COLUMNS} WHERE offer_id::text = :id")
+    rows = conn.execute(statement, {"id": offer_id}).mappings().all()
+    if not rows:
+        merged_into = conn.execute(_ALIAS_SQL, {"id": offer_id}).scalar_one_or_none()
+        if merged_into is not None:
+            rows = conn.execute(statement, {"id": merged_into}).mappings().all()
     offers = _with_criteria(conn, rows, criteria, OfferDetailOut)
     return offers[0] if offers else None
 
@@ -210,6 +229,25 @@ def list_offers(
     criteria: Criteria = None,
 ) -> list[OfferOut]:
     return search_offers(db.connection(), q, region, pkd, support_form, criteria)
+
+
+class OfferAliasOut(BaseModel):
+    alias_id: str
+    offer_id: str
+
+
+def get_aliases(conn: Connection, ids: list[str]) -> list[OfferAliasOut]:
+    rows = conn.execute(_ALIASES_SQL, {"ids": ids}).mappings().all()
+    return [OfferAliasOut(**row) for row in rows]
+
+
+# Declared before /{offer_id}, which would take "aliases" for an id
+@router.get("/aliases", response_model=list[OfferAliasOut])
+def offer_aliases(
+    db: Annotated[Session, Depends(get_db)],
+    ids: Annotated[list[str], Query(description="Saved offer ids; those merged into another come back with its id")],
+) -> list[OfferAliasOut]:
+    return get_aliases(db.connection(), ids)
 
 
 @router.get("/{offer_id}", response_model=OfferDetailOut)

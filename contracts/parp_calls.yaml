@@ -87,4 +87,4 @@ quality:
   - regex: { call_number: '^[A-Z]+\.\d{2}\.\d{2}-IP\.\d{2}-\d{3}/\d{2}$' }
   - min_rows: { silver.document: 1 }
   - max_drop_ratio: { silver.document: 0.5 }
-marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history, mart_offer_alias]

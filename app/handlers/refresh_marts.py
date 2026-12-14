@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlalchemy import Connection, text
 
+from app.core.offer_resolution import resolve_offers
 from app.core.page_targets import publish_page_targets
 from app.core.registry import CONTRACTS
 from app.db.session import engine
@@ -48,6 +49,9 @@ def _refresh(conn: Connection) -> dict[str, Any]:
     ).scalar_one()
     try:
         t0 = conn.execute(text("SELECT now()")).scalar_one()
+        # Every mart groups listings by offer, so the offers are settled first, in a transaction of their own
+        with engine.begin() as tx:
+            offers = resolve_offers(tx)
         refreshed = []
         for mart in declared_marts():
             populated = conn.execute(
@@ -72,7 +76,12 @@ def _refresh(conn: Connection) -> dict[str, Any]:
     except Exception as error:
         _close(conn, run_id, "FAILED", {"error": str(error)})
         raise
-    details = {"marts": refreshed, "files_published": published, "page_targets": _publish_page_targets(conn)}
+    details = {
+        "offers": offers,
+        "marts": refreshed,
+        "files_published": published,
+        "page_targets": _publish_page_targets(conn),
+    }
     _close(conn, run_id, "SUCCESS", details)
     logger.info("Refreshed %s, published %d files", refreshed, published)
     return {"status": "SUCCESS", **details}

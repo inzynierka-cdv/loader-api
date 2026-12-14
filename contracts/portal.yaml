@@ -71,4 +71,4 @@ core:
     max_reject_ratio: 0.2
 quality:
   - min_rows: { silver.call: 1 }
-marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history, mart_offer_alias]
