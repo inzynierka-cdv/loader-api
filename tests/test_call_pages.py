@@ -23,15 +23,15 @@ from tests.conftest import file_meta, fixture_bytes
 PAGE = fixture_bytes("call_page.html")
 
 
-def land_page(conn: Connection, url: str, content: bytes = PAGE) -> int:
+def land_page(conn: Connection, url: str, content: bytes = PAGE, landed_at: str = "2026-11-22T12:00:00+00:00") -> int:
     contract = CONTRACTS["call_page"]
     file_id = conn.execute(
         text("INSERT INTO ops.files (source, bucket, path, generation) VALUES ('call_page', 'test', :p, '1') RETURNING id"),
         {"p": str(uuid.uuid4())},
     ).scalar_one()
-    records = parse_records(contract, content)
+    records = parse_records(contract, content, url)
     with conn.begin_nested():
-        load_records(conn, file_id, contract, records, file_meta(file_id) | {"source_url": url})
+        load_records(conn, file_id, contract, records, file_meta(file_id, landed_at=landed_at) | {"source_url": url})
     return file_id
 
 

@@ -56,6 +56,8 @@ _OFFER_COLUMNS = """
            pkd_confidence,
            activity_profiles,
            activity_confidence,
+           beneficiaries,
+           beneficiaries_confidence,
            themes,
            groups,
            url,
@@ -129,6 +131,10 @@ class OfferOut(BaseModel):
     # Lines of business the call is for (codes of silver.activity_profile), today the model's guess
     activity_profiles: list[str] = []
     activity_confidence: str | None = None
+    # Who may apply (codes of silver.beneficiary_type: enterprise, local_authority, ngo, ...) and how it is known
+    # ('source_filter': the funds portal lists the call under these types). Empty: no source says
+    beneficiaries: list[str] = []
+    beneficiaries_confidence: str | None = None
     themes: list[str]
     groups: list[str]
     url: str | None

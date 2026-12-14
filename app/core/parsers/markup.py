@@ -1,12 +1,14 @@
-import re
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import urlsplit
 
-from bs4 import BeautifulSoup, Comment, Doctype, NavigableString, ProcessingInstruction, Tag, UnicodeDammit
+from bs4 import BeautifulSoup, Tag, UnicodeDammit
 
 from app.core.contracts import Contract, HtmlPage
 from app.core.parsers.base import ParseError, Record
 from app.core.parsers.layouts import is_empty, match_layout
+from app.core.parsers.readable import inline, page_text
+from app.core.parsers.sites import SITE_PARSERS
 
 
 def _soup(content: bytes) -> BeautifulSoup:
@@ -25,7 +27,7 @@ def _read(element: Tag, attr: str | None) -> str | None:
     return element.get_text(" ", strip=True)
 
 
-def parse_html(contract: Contract, content: bytes) -> Iterator[Record]:
+def parse_html(contract: Contract, content: bytes, url: str | None = None) -> Iterator[Record]:
     spec = contract.parser
     soup = _soup(content)
     if spec.items:
@@ -33,9 +35,18 @@ def parse_html(contract: Contract, content: bytes) -> Iterator[Record]:
     elif spec.tables:
         yield from _tables(contract, soup)
     elif spec.page:
-        yield _page(spec.page, soup)
+        # The site's reader goes first: the generic one removes page chrome from the tree as it reads
+        site = _site_of(spec.page, url)
+        facts = SITE_PARSERS[site](soup, url or "").record(site) if site else {}
+        yield _page(spec.page, soup) | facts
     else:
         raise ParseError("The contract has neither parser.items, parser.tables nor parser.page for html")
+
+
+def _site_of(spec: HtmlPage, url: str | None) -> str | None:
+    """The reader the contract assigns to the page's host; None for the generic reading alone."""
+    host = (urlsplit(url).hostname or "").lower() if url else ""
+    return next((site.parser for site in spec.sites if host in site.hosts), None)
 
 
 def _items(contract: Contract, soup: BeautifulSoup) -> Iterator[Record]:
@@ -49,18 +60,6 @@ def _items(contract: Contract, soup: BeautifulSoup) -> Iterator[Record]:
         yield record
 
 
-# A paragraph is set off by a blank line, a line element starts a new line, the rest flows inline
-_PARAGRAPHS = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "dl", "table", "blockquote", "pre"}
-_LINES = {"li", "tr", "dt", "dd", "div", "section", "article", "main", "figcaption", "address", "caption"}
-_CELLS = {"td", "th"}
-# Private-use markers: real whitespace is collapsed first, then markers become the line breaks
-_LINE, _PARAGRAPH = "\ue000", "\ue001"
-_AROUND_MARKER = re.compile(f" *([{_LINE}{_PARAGRAPH}]) *")
-_MARKERS = re.compile(f"[{_LINE}{_PARAGRAPH}]+")
-_WHITESPACE = re.compile(r"\s+")
-_BLANK_RUNS = re.compile(r"\n{3,}")
-
-
 def _page(spec: HtmlPage, soup: BeautifulSoup) -> Record:
     for selector in spec.drop:
         for element in soup.select(selector):
@@ -71,61 +70,15 @@ def _page(spec: HtmlPage, soup: BeautifulSoup) -> Record:
         best = soup.body or soup
     # The call's own heading sits in the content; an h1 elsewhere is often the site's logo
     heading = best.find("h1") or soup.find("h1")
-    title = _inline(heading) if heading else None
+    title = inline(heading) if heading else None
     if not title and soup.title:
-        title = _inline(soup.title)
+        title = inline(soup.title)
     text = page_text(best)
     if not text:
         raise ParseError("The page has no readable text")
     if len(text) > spec.max_chars:
         text = text[: spec.max_chars].rsplit("\n", 1)[0].rstrip()
     return {"title": title or None, "text": text}
-
-
-def _inline(element: Tag) -> str:
-    return _WHITESPACE.sub(" ", element.get_text(" ")).strip()
-
-
-def page_text(root: Tag) -> str:
-    """Readable text: paragraphs apart, list items and table rows on their own lines, cells split by |.
-
-    Line breaks in the HTML source are only formatting, so all whitespace collapses to spaces and the
-    structure alone decides where lines end.
-    """
-    parts: list[str] = []
-    _walk(root, parts)
-    text = _AROUND_MARKER.sub(r"\1", _WHITESPACE.sub(" ", "".join(parts)))
-    text = _MARKERS.sub(lambda run: "\n\n" if _PARAGRAPH in run.group() else "\n", text)
-    lines = (line.strip().removesuffix(" |").strip() for line in text.split("\n"))
-    # A list item holding only an icon or a link to a dropped element leaves a bare bullet
-    text = "\n".join(line for line in lines if line != "•")
-    return _BLANK_RUNS.sub("\n\n", text).strip()
-
-
-def _walk(node: Tag, parts: list[str]) -> None:
-    for child in node.children:
-        if isinstance(child, NavigableString):
-            if not isinstance(child, Comment | Doctype | ProcessingInstruction):
-                parts.append(str(child))
-            continue
-        if not isinstance(child, Tag):
-            continue
-        name = child.name
-        if name == "br":
-            parts.append(_LINE)
-        elif name in _PARAGRAPHS:
-            parts.append(_PARAGRAPH)
-            _walk(child, parts)
-            parts.append(_PARAGRAPH)
-        elif name in _LINES:
-            parts.append(_LINE + ("• " if name == "li" else ""))
-            _walk(child, parts)
-            parts.append(_LINE)
-        elif name in _CELLS:
-            _walk(child, parts)
-            parts.append(" | ")
-        else:
-            _walk(child, parts)
 
 
 def _tables(contract: Contract, soup: BeautifulSoup) -> Iterator[Record]:

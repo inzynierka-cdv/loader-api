@@ -101,7 +101,7 @@ class RawFiles:
         return self._by_hash
 
 
-def _parse(contract: Contract, content: bytes) -> list[Any]:
+def _parse(contract: Contract, content: bytes, url: str | None = None) -> list[Any]:
     """The records of a landed file, as the loader would read it today."""
     if contract.is_manifest:
         try:
@@ -112,7 +112,7 @@ def _parse(contract: Contract, content: bytes) -> list[Any]:
             raise RejectedFile("Unsupported manifest")
         return [manifest]
     try:
-        return parse_records(contract, content)
+        return parse_records(contract, content, url)
     except ParseError as error:
         raise RejectedFile(str(error)) from error
 
@@ -147,17 +147,17 @@ def replay_file(
     """
     stored = latest_batch(conn, contract, file["id"])
     records = stored
+    meta = file_meta(
+        file["bucket"], file["path"], file["generation"], file["id"], file["object_metadata"] or {}, file["landed_at"]
+    )
     if raw_files is not None:
-        records = _parse(contract, raw_files.read(file))
+        records = _parse(contract, raw_files.read(file), meta["source_url"])
         # JSON round trip: what bronze would hold, to tell whether the parse changed
         if json.loads(json.dumps(records, ensure_ascii=False, default=str)) != stored:
             load_raw(conn, contract.raw_table, file["id"], records)
     if contract.is_manifest:
         document: Any = records[0]
     else:
-        meta = file_meta(
-            file["bucket"], file["path"], file["generation"], file["id"], file["object_metadata"] or {}, file["landed_at"]
-        )
         document = {"file": meta, "records": records}
     tables = {spec.table: build_table(spec, document, file["id"]) for spec in contract.core}
     check_quality(conn, contract, {table: built.rows for table, built in tables.items()})

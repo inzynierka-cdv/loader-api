@@ -34,6 +34,13 @@ FACTS: tuple[Fact, ...] = (
     # Anything about who may apply: company sizes, "not for companies", research bodies, local authorities...
     Fact("applicants", "k.applicants", "k.applicants_hard"),
     Fact("size", "k.size", "k.size_hard"),
+    # The types of applicant (silver.beneficiary_type); hard when a source or a page parser states them
+    Fact(
+        "beneficiaries",
+        "cardinality(o.beneficiaries) > 0",
+        "cardinality(o.beneficiaries) > 0 AND o.beneficiaries_confidence IN ('source_filter', 'column', 'document')",
+        ("beneficiaries", "beneficiaries_confidence"),
+    ),
     Fact("region", "cardinality(o.regions) > 0", f"cardinality(o.regions) > 0 AND {_stated('regions')}"),
     Fact("pkd", "cardinality(o.pkd) > 0", f"cardinality(o.pkd) > 0 AND {_stated('pkd')}"),
     Fact(

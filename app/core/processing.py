@@ -120,6 +120,8 @@ def _build_row(spec: TableSpec, document: Row, item: Any, file_id: int, result: 
 
 def build_table(spec: TableSpec, document: Row, file_id: int) -> TableRows:
     result = TableRows()
+    if spec.only_if and _resolve(spec.only_if, document, None) in (None, ""):
+        return result
     kept: dict[tuple, int] = {}
     for position, item in enumerate(_values(spec.from_path, document), start=1):
         built = _build_row(spec, document, item, file_id, result)

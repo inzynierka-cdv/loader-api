@@ -45,6 +45,9 @@ class Check(StrictModel):
 class TableSpec(StrictModel):
     table: str
     from_path: str = Field(alias="from")
+    # A path into the document; the table is built only from documents where it yields a value (a file that
+    # carries what the table needs, such as the facet ingest searched by)
+    only_if: str | None = None
     # A list is a fallback chain: the first path that yields a value wins
     map: dict[str, str | list[str]]
     key: list[str] = []
@@ -109,9 +112,29 @@ class HtmlField(StrictModel):
     all: bool = False
 
 
+class HtmlSite(StrictModel):
+    """Pages on these hosts are also read by a site's own reader (app/core/parsers/sites/)."""
+
+    parser: str
+    # Exact host names, as in the page's URL (www. and the bare domain are two hosts)
+    hosts: list[str]
+
+    @model_validator(mode="after")
+    def is_known(self) -> "HtmlSite":
+        from app.core.parsers.sites import SITE_PARSERS
+
+        if self.parser not in SITE_PARSERS:
+            raise ValueError(f"no site reader called {self.parser!r}; known: {', '.join(sorted(SITE_PARSERS))}")
+        if any(host != host.lower() or "/" in host for host in self.hosts):
+            raise ValueError(f"{self.parser}: hosts are lower-case host names, without a scheme or a path")
+        return self
+
+
 class HtmlPage(StrictModel):
     """A whole page as one record: its title and the readable text of its main content."""
 
+    # Sites whose readers add facts and documents to the record (`site`, `facts`, `documents`)
+    sites: list[HtmlSite] = []
     # Candidates for the main content; the one with the most text wins, <body> when none has `min_chars`
     content: list[str] = ["main", "article", "[role=main]", "#content", "#main", ".content", ".main-content"]
     # Removed before reading: page chrome, scripts and consent banners. Not <form>: ASP.NET pages wrap the
@@ -179,6 +202,8 @@ class Contract(StrictModel):
 def _check_spec(spec: TableSpec) -> None:
     from app.core.cleaning import validate_steps
 
+    if spec.only_if is not None and not spec.only_if.startswith("$"):
+        raise ValueError(f"{spec.table}: only_if is a path into the whole document and starts with $")
     columns = set(spec.map) | set(spec.constants) | set(spec.derive) | set(spec.value_maps)
     for column in [*spec.required, *spec.clean, *spec.defaults, *spec.scratch, *(check.column for check in spec.checks)]:
         if column not in columns:

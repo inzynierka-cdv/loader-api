@@ -124,7 +124,7 @@ def _prepare(contract: Contract, content: bytes, meta: dict[str, Any]) -> Callab
             raise RejectedFile(f"Invalid JSON: {error}") from error
         return lambda conn: load_file(conn, meta["file_id"], contract, manifest)
     try:
-        records = parse_records(contract, content)
+        records = parse_records(contract, content, meta.get("source_url"))
     except ParseError as error:
         raise RejectedFile(str(error)) from error
     return lambda conn: load_records(conn, meta["file_id"], contract, records, meta)

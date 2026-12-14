@@ -222,8 +222,10 @@ class TestFixtures:
             for row in build(source, fixture).rows:
                 assert (row["for_sme"] is None) == (row.get("for_sme_origin") is None)
 
-    def test_portal_filter_marks_sme_by_the_source_filter(self) -> None:
-        assert {row["for_sme_origin"] for row in build("portal", "portal_calls.html").rows} == {"source_filter"}
+    def test_portal_listing_says_nothing_about_size_itself(self) -> None:
+        # Who may apply comes from the beneficiary lists ingest harvests (silver.call_facet), not from the listing
+        rows = build("portal", "portal_calls.html").rows
+        assert {(row["for_sme"], row["for_sme_origin"]) for row in rows} == {(None, None)}
 
     def test_range_in_a_single_cell(self) -> None:
         row = build("govpl", "govpl_mrirw.html").rows[0]

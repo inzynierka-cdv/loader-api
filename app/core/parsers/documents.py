@@ -15,7 +15,7 @@ def _decode(content: bytes) -> str:
         raise ParseError(f"Not UTF-8 text: {error}") from error
 
 
-def parse_json(contract: Contract, content: bytes) -> Iterator[Record]:
+def parse_json(contract: Contract, content: bytes, url: str | None = None) -> Iterator[Record]:
     try:
         document = json.loads(_decode(content))
     except ValueError as error:
@@ -33,7 +33,7 @@ def parse_json(contract: Contract, content: bytes) -> Iterator[Record]:
         yield item
 
 
-def parse_jsonl(contract: Contract, content: bytes) -> Iterator[Record]:
+def parse_jsonl(contract: Contract, content: bytes, url: str | None = None) -> Iterator[Record]:
     for number, line in enumerate(_decode(content).splitlines(), start=1):
         if not line.strip():
             continue

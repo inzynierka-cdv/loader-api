@@ -12,6 +12,11 @@
 -- best-ranked listing of the offer that states them: the winning listing often does not.
 -- Every choice of a listing ends on call_number: listings of one file tie on source and last_seen_at, and without
 -- it the offer's status, dates and source could change from one refresh to the next.
+-- beneficiaries: who may apply, as codes of silver.beneficiary_type, from the listing with the most certain list
+-- (silver.v_call_beneficiary); beneficiaries_confidence says how it is known ('source_filter': the funds portal lists
+-- the call under these types).
+-- What a site's reader took from the offer's page (silver.v_page_fact) fills what no listing states: the budget, the
+-- selection mode and the call number. It is read from the page's fixed places, not guessed, so it beats the model.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -87,6 +92,24 @@ activity AS (
     FROM activity_src s
     JOIN silver.call_activity a
       ON a.call_number = s.call_number AND silver.confidence_rank(a.confidence) = s.tier
+    GROUP BY s.offer_id
+),
+-- As for PKD: the call with the most certain list of applicant types, then the best source; only that tier counts
+beneficiary_src AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number,
+           MIN(silver.confidence_rank(b.confidence)) AS tier
+    FROM ranked n
+    JOIN silver.v_call_beneficiary b ON b.call_number = n.call_number
+    GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(b.confidence)), n.source_rank, n.last_seen_at DESC, n.call_number
+),
+beneficiaries AS (
+    SELECT s.offer_id,
+           ARRAY_AGG(DISTINCT b.beneficiary ORDER BY b.beneficiary) AS beneficiaries,
+           MIN(b.confidence) AS beneficiaries_confidence
+    FROM beneficiary_src s
+    JOIN silver.v_call_beneficiary b
+      ON b.call_number = s.call_number AND silver.confidence_rank(b.confidence) = s.tier
     GROUP BY s.offer_id
 ),
 -- Within the chosen call only the best tier of themes counts: the model's themes replace the regex's
@@ -175,11 +198,20 @@ page AS (
     FROM ranked n
     JOIN silver.v_call_page p ON p.call_number = n.call_number
     ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
+),
+page_fact AS (
+    SELECT pg.offer_id,
+           (max(f.value) FILTER (WHERE f.field = 'budget_pln'))::numeric AS budget_pln,
+           max(f.value) FILTER (WHERE f.field = 'selection_mode') AS selection_mode,
+           max(f.value) FILTER (WHERE f.field = 'call_code') AS call_code
+    FROM page pg
+    JOIN silver.v_page_fact f ON f.url = pg.page_url AND f.ordinal = 1
+    GROUP BY pg.offer_id
 )
 SELECT w.offer_id,
        w.source,
        s.sources,
-       st.call_code,
+       COALESCE(st.call_code, pf.call_code) AS call_code,
        w.title,
        COALESCE(i.name, w.institution_name, li.institution) AS institution,
        w.program,
@@ -194,8 +226,8 @@ SELECT w.offer_id,
            WHEN w.closes_at IS NOT NULL AND now() > w.closes_at THEN 'closed'
            ELSE 'open'
        END AS status,
-       st.selection_mode,
-       COALESCE(w.budget_pln, lb.budget) AS budget_pln,
+       COALESCE(st.selection_mode, pf.selection_mode) AS selection_mode,
+       COALESCE(w.budget_pln, pf.budget_pln, lb.budget) AS budget_pln,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_min ELSE w.amount_min END AS amount_min,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_max ELSE w.amount_max END AS amount_max,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL AND la.offer_id IS NOT NULL
@@ -208,6 +240,8 @@ SELECT w.offer_id,
        pk.pkd_confidence,
        COALESCE(ac.activity_profiles, '{}') AS activity_profiles,
        ac.activity_confidence,
+       COALESCE(bf.beneficiaries, '{}') AS beneficiaries,
+       bf.beneficiaries_confidence,
        COALESCE(tm.themes, '{}') AS themes,
        ARRAY(
            SELECT DISTINCT g FROM unnest(COALESCE(gr.groups, '{}') || COALESCE(lg.groups, '{}')) AS g ORDER BY g
@@ -223,7 +257,8 @@ SELECT w.offer_id,
            'institution', CASE WHEN i.name IS NULL AND w.institution_name IS NULL AND li.institution IS NOT NULL
                                THEN 'llm' END,
            'support_form', CASE WHEN w.support_form IS NULL AND ls.support_form IS NOT NULL THEN 'llm' END,
-           'budget_pln', CASE WHEN w.budget_pln IS NULL AND lb.budget IS NOT NULL THEN 'llm' END,
+           'budget_pln', CASE WHEN w.budget_pln IS NULL AND pf.budget_pln IS NULL AND lb.budget IS NOT NULL
+                              THEN 'llm' END,
            'amount', CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL
                                AND COALESCE(la.amount_min, la.amount_max) IS NOT NULL THEN 'llm' END,
            'regions', CASE WHEN rg.regions IS NULL AND lr.regions IS NOT NULL THEN 'llm' END,
@@ -239,6 +274,7 @@ LEFT JOIN silver.institution i ON i.code = w.institution_code
 LEFT JOIN regions rg USING (offer_id)
 LEFT JOIN pkd pk USING (offer_id)
 LEFT JOIN activity ac USING (offer_id)
+LEFT JOIN beneficiaries bf USING (offer_id)
 LEFT JOIN themes tm USING (offer_id)
 LEFT JOIN groups gr USING (offer_id)
 LEFT JOIN llm_regions lr USING (offer_id)
@@ -248,6 +284,7 @@ LEFT JOIN llm_support ls USING (offer_id)
 LEFT JOIN llm_budget lb USING (offer_id)
 LEFT JOIN llm_institution li USING (offer_id)
 LEFT JOIN page pg USING (offer_id)
+LEFT JOIN page_fact pf USING (offer_id)
 WHERE w.closes_at IS NULL OR w.closes_at >= now() - interval '90 days';
 
 CREATE UNIQUE INDEX ON gold.mart_offer (offer_id);

@@ -2,8 +2,11 @@ source: portal
 format: html
 raw_table: bronze.portal_call
 raw_mode: jsonb
-# One landed file is the HTML partial returned by GetNabory: ten calls per page. Ingest asks the portal only
-# for calls open to micro, small and medium enterprises (filter 3756=657), so every call here is for SMEs.
+# One landed file is the result list of one search on the funds portal (funduszeunijne.gov.pl): the GetNabory partials
+# of all its pages one after another. Ingest searches open and planned calls once per beneficiary type (facet
+# harvesting), so a file is the complete list of calls the portal tags with one type, and its metadata names the
+# type ($.file.facet, $.file.facet_value). The same call is on the list of every type it is tagged with.
+# Older files are single pages of one search for small and medium enterprises and carry no facet.
 # The listing names no institution (the portal only publishes the call); the model reads it off the call's page.
 parser:
   items: "ul#applications-list > li"
@@ -31,8 +34,10 @@ core:
       last_seen_at: "$.file.landed_at"
     constants:
       source: portal
-      for_sme: true
-      for_sme_origin: source_filter
+      # Who a call is for comes from the lists it is on (silver.call_facet, silver.v_beneficiary_size), not from the
+      # listing: one file no longer says it for every call in it
+      for_sme: null
+      for_sme_origin: null
     clean:
       title: [text]
       # /nabory/229-start-ups-are-us-branza-smart-city-1/ -> 229-start-ups-are-us-branza-smart-city-1
@@ -69,6 +74,38 @@ core:
     track_updated_at: true
     dedup_in_file: true
     max_reject_ratio: 0.2
+  # The file's list as a snapshot of one facet value: a call on the list has the value, a call that was on the
+  # previous list of the value and is missing now loses it (is_active = false)
+  - table: silver.call_facet
+    only_if: "$.file.facet"
+    from: "$.records[*]"
+    key: [call_number, facet, value]
+    load_mode: snapshot_scoped
+    scope: [facet, value]
+    event_time: last_seen_at
+    map:
+      external_id: "@.href"
+      facet_name: "$.file.facet"
+      value: "$.file.facet_value"
+      label: "$.file.facet_label"
+      first_seen_at: "$.file.landed_at"
+      last_seen_at: "$.file.landed_at"
+    constants:
+      is_active: true
+    clean:
+      external_id: [{ regex_extract: { pattern: "/nabory/([^/]+)" } }]
+      value: [text]
+      label: [text]
+      first_seen_at: [date]
+      last_seen_at: [date]
+    derive:
+      call_number: { format: "portal:{external_id}" }
+      facet: { format: "portal:{facet_name}" }
+    scratch: [external_id, facet_name]
+    required: [call_number, facet, value, last_seen_at]
+    insert_only: [first_seen_at]
+    with_file_id: true
+    dedup_in_file: true
 quality:
   - min_rows: { silver.call: 1 }
 marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history, mart_offer_alias]
