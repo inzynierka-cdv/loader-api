@@ -20,8 +20,22 @@ from app.db.session import get_db
 router = APIRouter(prefix="/offers", tags=["offers"])
 
 AiField = Literal[
-    "institution", "support_form", "budget_pln", "amount", "regions", "pkd", "activity_profiles", "themes", "groups"
+    "institution",
+    "support_form",
+    "budget_pln",
+    "amount",
+    "regions",
+    "pkd",
+    "activity_profiles",
+    "beneficiaries",
+    "cost_types",
+    "areas",
+    "themes",
+    "groups",
 ]
+# How the model knows: 'document' quoted from the regulamin or criteria, 'llm' read off the listing or page,
+# 'inferred' guessed from who may apply
+AiKind = Literal["document", "llm", "inferred"]
 
 SupportForm = Literal["grant", "lump_sum", "cascade_grant", "loan", "voucher", "other"]
 
@@ -58,6 +72,11 @@ _OFFER_COLUMNS = """
            activity_confidence,
            beneficiaries,
            beneficiaries_confidence,
+           cost_types,
+           cost_types_confidence,
+           areas,
+           areas_confidence,
+           documents,
            themes,
            groups,
            url,
@@ -82,7 +101,8 @@ _ALIASES_SQL = text(
 
 _CRITERIA_SQL = text(
     """
-    SELECT offer_id::text AS offer_id, code, operator, value_text, value_num, value_num_to, strictness, confidence
+    SELECT offer_id::text AS offer_id, code, operator, value_text, value_num, value_num_to, strictness, confidence,
+           evidence, document_url
     FROM gold.mart_criterion
     WHERE offer_id::text = ANY(:ids) AND (CAST(:codes AS text[]) IS NULL OR code = ANY(:codes))
     ORDER BY offer_id, code, operator, value_text NULLS FIRST, value_num NULLS FIRST
@@ -98,6 +118,21 @@ class CriterionOut(BaseModel):
     value_num_to: float | None
     strictness: str | None
     confidence: str | None
+    # The quote behind a model fact, and the regulamin or criteria it is in ('document')
+    evidence: str | None = None
+    document_url: str | None = None
+
+
+class AreaOut(BaseModel):
+    name: str
+    # subregion, county, municipality, fst, lag, osi, zit, rural, eastern_poland, other
+    kind: str
+
+
+class DocumentOut(BaseModel):
+    role: Literal["regulation", "criteria"]
+    title: str | None
+    url: str
 
 
 class OfferOut(BaseModel):
@@ -135,14 +170,23 @@ class OfferOut(BaseModel):
     # ('source_filter': the funds portal lists the call under these types). Empty: no source says
     beneficiaries: list[str] = []
     beneficiaries_confidence: str | None = None
+    # What a project's money may be spent on (codes of silver.cost_type), today read by the model
+    cost_types: list[str] = []
+    cost_types_confidence: str | None = None
+    # Places narrower than a voivodeship where the project must be, by name; not yet resolved to TERYT units
+    areas: list[AreaOut] = []
+    areas_confidence: str | None = None
+    # The regulamin and criteria of the call that the model read
+    documents: list[DocumentOut] = []
     themes: list[str]
     groups: list[str]
     url: str | None
     for_sme: bool | None
     for_sme_origin: str | None
-    # Fields whose value a language model read from the call's text ('llm') or guessed from it ('inferred'), keyed
-    # by field name; 'amount' stands for amount_min, amount_max and currency. A field missing here came from a source.
-    ai_fields: dict[AiField, Literal["llm", "inferred"]] = {}
+    # Fields whose value a language model quoted from the regulamin or criteria ('document'), read from the call's
+    # text ('llm') or guessed from it ('inferred'), keyed by field name; 'amount' stands for amount_min, amount_max
+    # and currency. A field missing here came from a source.
+    ai_fields: dict[AiField, AiKind] = {}
     criteria: list[CriterionOut]
 
 

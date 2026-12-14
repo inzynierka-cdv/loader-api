@@ -16,6 +16,7 @@ from app.extraction.client import (
     TransientError,
 )
 from app.extraction.facts import apply_facts, facts_from
+from app.extraction.input import ExtractionInput, load_inputs
 from app.extraction.validate import validate
 
 logger = logging.getLogger(__name__)
@@ -24,22 +25,25 @@ LOCK_KEY = "extract_calls"
 # After this many failures in a row the service is down, not one call: stop and leave the rest for later
 MAX_CONSECUTIVE_TRANSIENT = 3
 
-# Calls whose current text has no answer yet from this model and prompt. A FAILED answer counts as an
-# answer: the same text would fail again, and a new prompt version retries it.
-_PENDING_SQL = text(
+# The answers this model and prompt already gave. A FAILED answer counts as an answer: the same text would
+# fail again, and a new prompt version retries it.
+_ANSWERED_SQL = text(
     """
-    SELECT i.call_number, i.input_text, i.text_hash
-    FROM silver.v_extraction_input i
-    WHERE NOT EXISTS (
-        SELECT 1 FROM silver.call_extraction e
-        WHERE e.call_number = i.call_number AND e.text_hash = i.text_hash
-          AND e.model = :model AND e.prompt_version = :prompt_version
-    )
-      AND (CAST(:only AS text[]) IS NULL OR i.call_number = ANY(CAST(:only AS text[])))
-    ORDER BY i.call_number
-    LIMIT :limit
+    SELECT call_number, text_hash
+    FROM silver.call_extraction
+    WHERE model = :model AND prompt_version = :prompt_version
     """
 )
+
+
+def pending(conn: Connection, model: str, limit: int, only: Sequence[str] | None = None) -> list[ExtractionInput]:
+    """Calls whose current text, documents included, has no answer yet from this model and prompt."""
+    answered = {
+        (row.call_number, row.text_hash)
+        for row in conn.execute(_ANSWERED_SQL, {"model": model, "prompt_version": PROMPT_VERSION})
+    }
+    waiting = [i for i in load_inputs(conn, only) if (i.call_number, i.text_hash) not in answered]
+    return waiting[:limit]
 
 _INSERT_SQL = text(
     """
@@ -88,17 +92,9 @@ def _run(conn: Connection, extractor: Extractor | None, limit: int, only: Sequen
     try:
         if extractor is None:
             extractor = GeminiExtractor.from_settings()
-        pending = conn.execute(
-            _PENDING_SQL,
-            {
-                "model": extractor.model,
-                "prompt_version": PROMPT_VERSION,
-                "limit": limit,
-                "only": list(only) if only is not None else None,
-            },
-        ).all()
+        waiting = pending(conn, extractor.model, limit, only)
         consecutive = 0
-        for row in pending:
+        for row in waiting:
             try:
                 result = extractor.extract(row.input_text)
             except TransientError as error:
@@ -125,7 +121,7 @@ def _run(conn: Connection, extractor: Extractor | None, limit: int, only: Sequen
         _close(conn, run_id, "FAILED", {**details, "error": str(error)})
         raise
     # A full batch means more calls may wait for the next run
-    details["batch_full"] = len(pending) == limit
+    details["batch_full"] = len(waiting) == limit
     _close(conn, run_id, "SUCCESS", details)
     logger.info("Extraction finished: %s", details)
     return {"status": "SUCCESS", **details}

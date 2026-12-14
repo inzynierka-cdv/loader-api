@@ -17,6 +17,11 @@
 -- the call under these types).
 -- What a site's reader took from the offer's page (silver.v_page_fact) fills what no listing states: the budget, the
 -- selection mode and the call number. It is read from the page's fixed places, not guessed, so it beats the model.
+-- From extraction v6 the model also reads the regulamin and the criteria. A model fact quoted from one has confidence
+-- 'document' and beats one read elsewhere ('llm'); ai_fields then says 'document' for that field.
+-- cost_types: what a project's money may be spent on (silver.cost_type); areas: places narrower than a voivodeship
+-- where the project must be, as [{name, kind}] (not yet TERYT units); documents: the regulamin and criteria the model
+-- read, as [{role, title, url}].
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -123,7 +128,7 @@ theme_src AS (
 ),
 themes AS (
     SELECT s.offer_id, ARRAY_AGG(DISTINCT t.theme_code ORDER BY t.theme_code) AS themes,
-           MIN(t.confidence) FILTER (WHERE t.confidence IN ('llm', 'inferred')) AS themes_confidence
+           MIN(t.confidence) FILTER (WHERE t.confidence IN ('document', 'llm', 'inferred')) AS themes_confidence
     FROM theme_src s
     JOIN silver.call_theme t ON t.call_number = s.call_number AND silver.confidence_rank(t.confidence) = s.tier
     GROUP BY s.offer_id
@@ -140,27 +145,28 @@ groups AS (
     JOIN silver.call_group g ON g.call_number = s.call_number
     GROUP BY s.offer_id
 ),
--- The model's facts per offer and code, from the best-ranked call that has them
+-- The model's facts per offer and code: from a document before the rest, then from the best-ranked call
 llm_src AS (
-    SELECT DISTINCT ON (n.offer_id, k.code) n.offer_id, k.code, n.call_number
+    SELECT DISTINCT ON (n.offer_id, k.code) n.offer_id, k.code, n.call_number, k.confidence
     FROM ranked n
-    JOIN silver.criterion k ON k.call_number = n.call_number AND k.confidence = 'llm'
-    ORDER BY n.offer_id, k.code, n.source_rank, n.last_seen_at DESC, n.call_number
+    JOIN silver.criterion k ON k.call_number = n.call_number AND k.confidence IN ('document', 'llm')
+    ORDER BY n.offer_id, k.code, silver.confidence_rank(k.confidence), n.source_rank, n.last_seen_at DESC,
+             n.call_number
 ),
 llm_fact AS (
-    SELECT s.offer_id, k.code, k.operator, k.value_text, k.value_num, k.value_num_to
+    SELECT s.offer_id, k.code, k.operator, k.value_text, k.value_num, k.value_num_to, k.confidence
     FROM llm_src s
-    JOIN silver.criterion k ON k.call_number = s.call_number AND k.code = s.code AND k.confidence = 'llm'
+    JOIN silver.criterion k ON k.call_number = s.call_number AND k.code = s.code AND k.confidence = s.confidence
 ),
 llm_regions AS (
-    SELECT offer_id, ARRAY_AGG(DISTINCT value_text ORDER BY value_text) AS regions
+    SELECT offer_id, ARRAY_AGG(DISTINCT value_text ORDER BY value_text) AS regions, MIN(confidence) AS confidence
     FROM llm_fact
     WHERE code = 'REGION'
     GROUP BY offer_id
 ),
 -- Only the kinds whose rule is soft: a wrong "only for research bodies" from the model must not exclude
 llm_groups AS (
-    SELECT offer_id, ARRAY_AGG(DISTINCT value_text ORDER BY value_text) AS groups
+    SELECT offer_id, ARRAY_AGG(DISTINCT value_text ORDER BY value_text) AS groups, MIN(confidence) AS confidence
     FROM llm_fact
     WHERE code = 'GROUP' AND value_text IN ('startup', 'consortium')
     GROUP BY offer_id
@@ -169,28 +175,74 @@ llm_amount AS (
     SELECT offer_id,
            CASE WHEN operator IN ('between', 'gte') THEN value_num END AS amount_min,
            CASE WHEN operator = 'between' THEN value_num_to WHEN operator = 'lte' THEN value_num END AS amount_max,
-           value_text AS currency
+           value_text AS currency,
+           confidence
     FROM llm_fact
     WHERE code = 'AMOUNT'
 ),
 llm_support AS (
-    SELECT offer_id, MIN(value_text) AS support_form
+    SELECT offer_id, MIN(value_text) AS support_form, MIN(confidence) AS confidence
     FROM llm_fact
     WHERE code = 'SUPPORT_FORM'
     GROUP BY offer_id
 ),
--- Budget and institution the model read off the text, from the best-ranked call that has each
+-- Budget and institution the model read off the text, from a document first, then from the best-ranked call
 llm_budget AS (
-    SELECT DISTINCT ON (n.offer_id) n.offer_id, d.budget
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, d.budget, d.budget_confidence AS confidence
     FROM ranked n
     JOIN silver.call_llm_detail d ON d.call_number = n.call_number AND d.budget_currency = 'PLN'
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
+    ORDER BY n.offer_id, silver.confidence_rank(d.budget_confidence), n.source_rank, n.last_seen_at DESC,
+             n.call_number
 ),
 llm_institution AS (
-    SELECT DISTINCT ON (n.offer_id) n.offer_id, d.institution
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, d.institution, d.institution_confidence AS confidence
     FROM ranked n
     JOIN silver.call_llm_detail d ON d.call_number = n.call_number AND d.institution IS NOT NULL
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
+    ORDER BY n.offer_id, silver.confidence_rank(d.institution_confidence), n.source_rank, n.last_seen_at DESC,
+             n.call_number
+),
+-- What a project may spend on, from the call with the surest list
+cost_src AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number, MIN(silver.confidence_rank(t.confidence)) AS tier
+    FROM ranked n
+    JOIN silver.call_cost_type t ON t.call_number = n.call_number
+    GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(t.confidence)), n.source_rank, n.last_seen_at DESC, n.call_number
+),
+cost_types AS (
+    SELECT s.offer_id, ARRAY_AGG(DISTINCT t.cost_type ORDER BY t.cost_type) AS cost_types,
+           MIN(t.confidence) AS cost_types_confidence
+    FROM cost_src s
+    JOIN silver.call_cost_type t ON t.call_number = s.call_number AND silver.confidence_rank(t.confidence) = s.tier
+    GROUP BY s.offer_id
+),
+area_src AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number, MIN(silver.confidence_rank(a.confidence)) AS tier
+    FROM ranked n
+    JOIN silver.call_area a ON a.call_number = n.call_number
+    GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(a.confidence)), n.source_rank, n.last_seen_at DESC, n.call_number
+),
+areas AS (
+    SELECT s.offer_id,
+           jsonb_agg(jsonb_build_object('name', a.name, 'kind', a.kind) ORDER BY a.kind, a.name) AS areas,
+           MIN(a.confidence) AS areas_confidence
+    FROM area_src s
+    JOIN silver.call_area a ON a.call_number = s.call_number AND silver.confidence_rank(a.confidence) = s.tier
+    GROUP BY s.offer_id
+),
+-- The regulamin and criteria of the offer's calls, each address once
+documents AS (
+    SELECT d.offer_id,
+           jsonb_agg(jsonb_build_object('role', d.role, 'title', d.title, 'url', d.url)
+                     ORDER BY d.role = 'criteria', d.ordinal, d.url) AS documents
+    FROM (
+        SELECT DISTINCT ON (n.offer_id, v.url) n.offer_id, v.role, v.title, v.url, v.ordinal
+        FROM ranked n
+        JOIN silver.v_call_document v ON v.call_number = n.call_number
+        ORDER BY n.offer_id, v.url, v.role = 'criteria', v.ordinal
+    ) d
+    GROUP BY d.offer_id
 ),
 page AS (
     SELECT DISTINCT ON (n.offer_id) n.offer_id, p.url AS page_url, p.text AS page_text,
@@ -235,13 +287,18 @@ SELECT w.offer_id,
        w.for_sme,
        w.for_sme_origin AS dla_sme_pewnosc,
        COALESCE(rg.regions, lr.regions, '{}') AS regions,
-       CASE WHEN rg.regions IS NOT NULL THEN 'rules' WHEN lr.regions IS NOT NULL THEN 'llm' END AS regions_confidence,
+       CASE WHEN rg.regions IS NOT NULL THEN 'rules' WHEN lr.regions IS NOT NULL THEN lr.confidence END AS regions_confidence,
        COALESCE(pk.pkd, '{}') AS pkd,
        pk.pkd_confidence,
        COALESCE(ac.activity_profiles, '{}') AS activity_profiles,
        ac.activity_confidence,
        COALESCE(bf.beneficiaries, '{}') AS beneficiaries,
        bf.beneficiaries_confidence,
+       COALESCE(ct.cost_types, '{}') AS cost_types,
+       ct.cost_types_confidence,
+       COALESCE(ar.areas, '[]') AS areas,
+       ar.areas_confidence,
+       COALESCE(dc.documents, '[]') AS documents,
        COALESCE(tm.themes, '{}') AS themes,
        ARRAY(
            SELECT DISTINCT g FROM unnest(COALESCE(gr.groups, '{}') || COALESCE(lg.groups, '{}')) AS g ORDER BY g
@@ -255,17 +312,21 @@ SELECT w.offer_id,
        w.last_seen_at < now() - interval '30 days' AS stale,
        jsonb_strip_nulls(jsonb_build_object(
            'institution', CASE WHEN i.name IS NULL AND w.institution_name IS NULL AND li.institution IS NOT NULL
-                               THEN 'llm' END,
-           'support_form', CASE WHEN w.support_form IS NULL AND ls.support_form IS NOT NULL THEN 'llm' END,
+                               THEN COALESCE(li.confidence, 'llm') END,
+           'support_form', CASE WHEN w.support_form IS NULL AND ls.support_form IS NOT NULL THEN ls.confidence END,
            'budget_pln', CASE WHEN w.budget_pln IS NULL AND pf.budget_pln IS NULL AND lb.budget IS NOT NULL
-                              THEN 'llm' END,
+                              THEN COALESCE(lb.confidence, 'llm') END,
            'amount', CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL
-                               AND COALESCE(la.amount_min, la.amount_max) IS NOT NULL THEN 'llm' END,
-           'regions', CASE WHEN rg.regions IS NULL AND lr.regions IS NOT NULL THEN 'llm' END,
-           'pkd', CASE WHEN pk.pkd_confidence IN ('llm', 'inferred') THEN pk.pkd_confidence END,
+                               AND COALESCE(la.amount_min, la.amount_max) IS NOT NULL THEN la.confidence END,
+           'regions', CASE WHEN rg.regions IS NULL AND lr.regions IS NOT NULL THEN lr.confidence END,
+           'pkd', CASE WHEN pk.pkd_confidence IN ('document', 'llm', 'inferred') THEN pk.pkd_confidence END,
            'activity_profiles', CASE WHEN ac.activity_confidence IN ('llm', 'inferred') THEN ac.activity_confidence END,
+           'beneficiaries', CASE WHEN bf.beneficiaries_confidence IN ('document', 'llm')
+                                 THEN bf.beneficiaries_confidence END,
+           'cost_types', ct.cost_types_confidence,
+           'areas', ar.areas_confidence,
            'themes', tm.themes_confidence,
-           'groups', CASE WHEN NOT COALESCE(lg.groups, '{}') <@ COALESCE(gr.groups, '{}') THEN 'llm' END
+           'groups', CASE WHEN NOT COALESCE(lg.groups, '{}') <@ COALESCE(gr.groups, '{}') THEN lg.confidence END
        )) AS ai_fields
 FROM winner w
 JOIN sources s USING (offer_id)
@@ -283,6 +344,9 @@ LEFT JOIN llm_amount la USING (offer_id)
 LEFT JOIN llm_support ls USING (offer_id)
 LEFT JOIN llm_budget lb USING (offer_id)
 LEFT JOIN llm_institution li USING (offer_id)
+LEFT JOIN cost_types ct USING (offer_id)
+LEFT JOIN areas ar USING (offer_id)
+LEFT JOIN documents dc USING (offer_id)
 LEFT JOIN page pg USING (offer_id)
 LEFT JOIN page_fact pf USING (offer_id)
 WHERE w.closes_at IS NULL OR w.closes_at >= now() - interval '90 days';

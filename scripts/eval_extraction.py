@@ -12,8 +12,12 @@
 
 A label is the truth about the call, read from its listing, its page (`url`) and its rules (regulamin,
 kryteria), which bind when they disagree with the page; null means no document says. A fact the model could
-not see in its input then lowers its recall, never its precision. The fields from `selection_mode` on belong
-to the next extraction schema (stages 3-4 of the accuracy plan): labelled now, one set scores both versions.
+not see in its input then lowers its recall, never its precision. The fields from `selection_mode` on came
+with extraction v6; an older prompt simply never states them.
+
+The model is scored twice: on all its facts, and on those quoted from the regulamin or criteria only
+('document'). These bind, so they have a gate: the backend lets them exclude a call only once their
+precision reaches DOCUMENT_GATE on the fields that exclude.
 
 Fields that are sets (sizes, regions...) are scored per item: a call for micro and small firms predicted
 as micro only is one hit and one miss. Single values (amounts, percentages, flags) are hits when equal
@@ -39,7 +43,19 @@ from sqlalchemy import text
 from app.db.session import engine
 from app.config import settings
 from app.extraction.client import PROMPT_VERSION, GeminiExtractor
-from app.extraction.schema import ActivityProfile, Group, Region, Size, SupportForm, Theme
+from app.extraction.input import load_inputs as model_inputs
+from app.extraction.schema import (
+    ActivityProfile,
+    AidBasis,
+    AreaKind,
+    Beneficiary,
+    CostType,
+    Group,
+    Region,
+    Size,
+    SupportForm,
+    Theme,
+)
 from app.extraction.validate import validate
 
 
@@ -53,8 +69,7 @@ class Label:
     codes: tuple[str, ...] = ()
 
 
-# Codes of the next extraction schema, explained for the person labelling; they move to
-# app/extraction/schema.py with it
+# Codes of the extraction schema (app/extraction/schema.py), explained for the person labelling
 SELECTION_MODES = {
     "competitive": "konkurencyjny",
     "non_competitive": "niekonkurencyjny: wnioskodawca określony przed naborem",
@@ -62,37 +77,54 @@ SELECTION_MODES = {
 }
 BENEFICIARIES = {
     "enterprise": "przedsiębiorcy (wielkość w sizes)",
-    "farmer": "rolnicy",
-    "household": "osoby fizyczne, gospodarstwa domowe",
+    "any_entity": "każdy podmiot",
+    "public_service_company": "przedsiębiorstwa realizujące cele publiczne, operatorzy, przewoźnicy, wodociągi",
+    "financial_institution": "instytucje finansowe",
+    "business_support": "instytucje otoczenia biznesu, parki, inkubatory, ośrodki innowacji",
+    "partnership": "partnerstwa, konsorcja, klastry",
+    "labour_market": "instytucje rynku pracy",
+    "health_care": "podmioty lecznicze, uzdrowiska",
+    "education": "szkoły, przedszkola, ośrodki kształcenia",
+    "culture_sport": "instytucje kultury, kluby sportowe",
+    "social_economy": "ekonomia społeczna i pomoc społeczna",
+    "farmer": "rolnicy, grupy producentów rolnych",
+    "fisher": "rybacy",
+    "research_body": "uczelnie, instytuty, organizacje badawcze",
     "local_authority": "JST, ich związki i jednostki",
-    "public_administration": "administracja rządowa, agencje, inne instytucje państwowe",
-    "research_body": "uczelnie, instytuty, jednostki naukowe",
-    "ngo": "fundacje, stowarzyszenia, inne organizacje pozarządowe",
-    "social_economy": "podmioty ekonomii społecznej",
-    "health_care": "podmioty lecznicze",
-    "education": "szkoły i placówki oświatowe",
-    "culture": "instytucje kultury",
+    "public_body": "administracja rządowa, agencje, inne podmioty publiczne",
+    "ngo": "fundacje, stowarzyszenia, LGD",
+    "social_partner": "izby gospodarcze, organizacje pracodawców, związki zawodowe",
     "church": "kościoły i związki wyznaniowe",
-    "business_support": "instytucje otoczenia biznesu, klastry, izby",
-    "social_partner": "związki zawodowe, organizacje pracodawców",
-    "any_entity": "każdy podmiot, np. any legal entity",
+    "individual": "osoby fizyczne, gospodarstwa domowe",
+    "housing": "wspólnoty i spółdzielnie mieszkaniowe",
+    "other": "inne podmioty",
 }
 AID_BASES = {
     "de_minimis": "pomoc de minimis",
     "gber_regional": "regionalna pomoc inwestycyjna (GBER art. 14)",
+    "gber_sme": "pomoc dla MŚP: inwestycje, doradztwo, targi (GBER art. 17-20)",
     "gber_rd": "projekty badawczo-rozwojowe (GBER art. 25)",
-    "gber_innovation": "doradztwo i innowacje w MŚP (GBER art. 18, 28, 29)",
+    "gber_innovation": "innowacje w MŚP, klastry (GBER art. 27-29)",
     "gber_training": "szkolenia (GBER art. 31)",
+    "gber_environment": "ochrona środowiska i energia (GBER art. 36-49)",
     "not_state_aid": "nabór bez pomocy publicznej",
-    "other": "inna podstawa, np. ochrona środowiska, energia",
+    "other": "inna podstawa",
 }
 AREA_KINDS = {
+    "subregion": "podregion",
+    "county": "powiat",
+    "municipality": "gmina lub miasto",
     "fst": "obszar Funduszu Sprawiedliwej Transformacji",
-    "lgd": "obszar LGD lub RLGD",
+    "lag": "obszar LGD lub RLGD",
     "osi": "obszar strategicznej interwencji",
     "zit": "obszar ZIT lub IIT",
     "rural": "obszary wiejskie",
+    "eastern_poland": "Polska Wschodnia",
+    "other": "inny obszar",
 }
+# The schema and the labels must name the same codes
+assert set(BENEFICIARIES) == set(get_args(Beneficiary)) | {"any_entity"}
+assert set(AID_BASES) == set(get_args(AidBasis)) and set(AREA_KINDS) == set(get_args(AreaKind))
 EXPLAINED = {"selection_mode": SELECTION_MODES, "beneficiaries": BENEFICIARIES, "aid_bases": AID_BASES,
              "area_kinds": AREA_KINDS}
 
@@ -113,6 +145,7 @@ LABELS = (
     Label("support_form", "code", "forma wsparcia", get_args(SupportForm)),
     Label("selection_mode", "code", "sposób wyboru projektów", tuple(SELECTION_MODES)),
     Label("beneficiaries", "set", "kto może złożyć wniosek", tuple(BENEFICIARIES)),
+    Label("designated_applicant", "flag", "true: wnioskodawca wskazany z góry z nazwy"),
     Label("firms_as_final_recipients", "flag", "true: wsparcie trafia do firm przez wnioskodawcę (operatora)"),
     Label("company_age_min_months", "number", "minimalny wiek firmy w miesiącach"),
     Label("company_age_max_months", "number", "maksymalny wiek firmy w miesiącach"),
@@ -129,7 +162,12 @@ LABELS = (
     Label("min_trl", "number", "minimalny poziom gotowości technologicznej na starcie (1-9)"),
     Label("kis_required", "flag", "true: projekt musi wpisywać się w krajową inteligentną specjalizację"),
     Label("ris_required", "flag", "true: projekt musi wpisywać się w regionalną inteligentną specjalizację"),
+    Label("cost_types", "set", "rodzaje kosztów kwalifikowalnych", get_args(CostType)),
 )
+# Fields whose 'document' facts exclude a call, and the precision they need first (the plan's gate)
+GATED_FIELDS = ("sizes", "beneficiaries", "regions", "pkd_allowed", "pkd_excluded", "eligible_cost_min")
+DOCUMENT_GATE = 0.95
+DOCUMENT = "document"
 _BY_NAME = {label.name: label for label in LABELS}
 # The matcher compares guessed PKD by division ("03"), so that is scored too; derived, not labelled
 DIVISION = "pkd_guess_division"
@@ -151,26 +189,57 @@ GROUPS = ("startup", "consortium", "research_body", "local_authority")
 _UNPRINTABLE = re.compile("[^\x09\x0a\x0d\x20-\x7e\x85\xa0-퟿-�\U00010000-\U0010ffff]")
 
 
-def flatten(output: dict[str, Any]) -> dict[str, Any]:
-    """Validated model output (app.extraction.validate) → the flat shape of a gold record."""
-    pkd = output.get("pkd") or {}
-    amount = output.get("amount") or {}
-    intensity = output.get("aid_intensity") or {}
+def flatten(output: dict[str, Any], only: str | None = None) -> dict[str, Any]:
+    """Validated model output (app.extraction.validate) → the flat shape of a gold record.
+
+    `only`: keep just the facts of this confidence ('document': quoted from the regulamin or criteria).
+    """
+    if only is not None:
+        output = {name: fact for name, fact in output.items() if fact.get("confidence") == only}
+
+    def get(name: str) -> dict[str, Any]:
+        return output.get(name) or {}
+
+    pkd, amount, intensity = get("pkd"), get("amount"), get("aid_intensity")
+    beneficiaries = get("beneficiaries")
+    designated, age, value = get("designated_applicant"), get("company_age"), get("project_value")
+    consortium, rd, specialisation = get("consortium"), get("rd"), get("specialisation")
+    areas = get("areas").get("areas") or []
+    types = list(beneficiaries.get("values") or []) + (["any_entity"] if beneficiaries.get("open_to_any_entity") else [])
     return {
-        "sizes": (output.get("sizes") or {}).get("values"),
-        "groups": (output.get("groups") or {}).get("values"),
-        "regions": (output.get("regions") or {}).get("values"),
-        "themes": (output.get("themes") or {}).get("values"),
+        "sizes": get("sizes").get("values"),
+        "groups": get("groups").get("values"),
+        "regions": get("regions").get("values"),
+        "themes": get("themes").get("values"),
         "pkd_allowed": pkd.get("allowed") or None,
         "pkd_excluded": pkd.get("excluded") or None,
-        "pkd_guess": (output.get("pkd_guess") or {}).get("codes") or None,
-        "activity_profiles": (output.get("activity_profiles") or {}).get("values"),
+        "pkd_guess": get("pkd_guess").get("codes") or None,
+        "activity_profiles": get("activity_profiles").get("values"),
         "amount_min": amount.get("min"),
         "amount_max": amount.get("max"),
         "aid_intensity_min": intensity.get("min_percent"),
         "aid_intensity_max": intensity.get("max_percent"),
-        "own_contribution_min": (output.get("own_contribution") or {}).get("min_percent"),
-        "support_form": (output.get("support_form") or {}).get("value"),
+        "own_contribution_min": get("own_contribution").get("min_percent"),
+        "support_form": get("support_form").get("value"),
+        "beneficiaries": types or None,
+        "designated_applicant": designated.get("designated"),
+        "firms_as_final_recipients": designated.get("firms_as_final_recipients"),
+        "company_age_min_months": age.get("min_months"),
+        "company_age_max_months": age.get("max_months"),
+        "min_closed_fiscal_years": get("fiscal_years").get("min_closed_years"),
+        "eligible_cost_min": value.get("min_eligible_cost"),
+        "eligible_cost_max": value.get("max_eligible_cost"),
+        "aid_bases": get("aid").get("basis"),
+        "area_kinds": sorted({area["kind"] for area in areas}) or None,
+        "areas": [area["name"] for area in areas] or None,
+        "consortium_required": consortium.get("required"),
+        "research_partner_required": consortium.get("research_partner") if consortium else None,
+        "foreign_partner_required": consortium.get("foreign_partner") if consortium else None,
+        "rd_required": rd.get("required"),
+        "min_trl": rd.get("min_trl"),
+        "kis_required": specialisation.get("kis_required"),
+        "ris_required": specialisation.get("ris_required"),
+        "cost_types": get("cost_types").get("values"),
     }
 
 
@@ -180,20 +249,20 @@ _BASELINE_SQL = text(
     SELECT c.call_number,
            (SELECT array_agg(DISTINCT k.value_text) FROM silver.criterion k
              WHERE k.call_number = c.call_number AND k.code = 'SIZE' AND k.operator = 'in'
-               AND k.confidence <> 'llm') AS sizes,
+               AND k.confidence NOT IN ('llm', 'document')) AS sizes,
            (SELECT array_agg(DISTINCT g.group_code) FROM silver.call_group g
              WHERE g.call_number = c.call_number AND g.group_code = ANY(:groups)) AS groups,
            (SELECT array_agg(DISTINCT r.region_code) FROM silver.call_region r
              WHERE r.call_number = c.call_number) AS regions,
            (SELECT array_agg(DISTINCT t.theme_code) FROM silver.call_theme t
-             WHERE t.call_number = c.call_number AND t.confidence <> 'llm') AS themes,
+             WHERE t.call_number = c.call_number AND t.confidence NOT IN ('llm', 'document')) AS themes,
            c.amount_min::float AS amount_min,
            c.amount_max::float AS amount_max,
            c.aid_intensity_min::float AS aid_intensity_min,
            c.aid_intensity_max::float AS aid_intensity_max,
            (SELECT min(k.value_num)::float FROM silver.criterion k
              WHERE k.call_number = c.call_number AND k.code = 'OWN_CONTRIBUTION'
-               AND k.confidence <> 'llm') AS own_contribution_min,
+               AND k.confidence NOT IN ('llm', 'document')) AS own_contribution_min,
            silver.support_form_code(c.support_form) AS support_form,
            silver.selection_mode(c.call_type) AS selection_mode
     FROM silver.call c
@@ -203,8 +272,8 @@ _BASELINE_SQL = text(
 
 _SAMPLE_SQL = text(
     """
-    SELECT call_number, source, title, url, input_text, text_hash FROM (
-        SELECT i.call_number, c.source, c.title, c.url, i.input_text, i.text_hash,
+    SELECT call_number, source, title, url FROM (
+        SELECT i.call_number, c.source, c.title, c.url,
                row_number() OVER (PARTITION BY c.source ORDER BY md5(i.call_number || :seed)) AS n
         FROM silver.v_extraction_input i
         JOIN silver.call c USING (call_number)
@@ -381,6 +450,10 @@ def export(path: str, per_source: int, seed: str) -> None:
             raise SystemExit(f"{target} exists: labels are never overwritten, choose another path")
     with engine.connect() as conn:
         rows = [dict(row) for row in conn.execute(_SAMPLE_SQL, {"per_source": per_source, "seed": seed}).mappings()]
+        # The model's input exactly as the extraction builds it, documents included
+        texts = {i.call_number: i for i in model_inputs(conn, [row["call_number"] for row in rows])}
+    for row in rows:
+        row["input_text"], row["text_hash"] = texts[row["call_number"]].input_text, texts[row["call_number"]].text_hash
     labels.parent.mkdir(parents=True, exist_ok=True)
     with labels.open("x", encoding="utf-8", newline="\n") as out:
         write_labels(rows, out, seed)
@@ -425,9 +498,10 @@ def baseline(records: list[dict[str, Any]]) -> Report:
     return report
 
 
-def model(records: list[dict[str, Any]], inputs: dict[str, str]) -> Report:
+def model(records: list[dict[str, Any]], inputs: dict[str, str]) -> tuple[Report, Report]:
+    """The model on all its facts, and on those quoted from a document only."""
     extractor = GeminiExtractor.from_settings()
-    report = Report()
+    report, documents = Report(), Report()
     for record in records:
         input_text = inputs[record["call_number"]]
         result = extractor.extract(input_text)
@@ -436,13 +510,29 @@ def model(records: list[dict[str, Any]], inputs: dict[str, str]) -> Report:
         if result.extraction is None:
             report.failed += 1
             report.add(record["expected"], {})
+            documents.add(record["expected"], {})
             continue
         kept, rejected = validate(result.extraction, input_text)
         report.facts_kept += len(kept)
         report.facts_rejected += len(rejected)
         report.add(record["expected"], flatten(kept))
-        print(f"  {record['call_number']}: {len(kept)} facts, {len(rejected)} rejected", file=sys.stderr)
-    return report
+        documents.add(record["expected"], flatten(kept, only=DOCUMENT))
+        bound = sum(1 for fact in kept.values() if fact.get("confidence") == DOCUMENT)
+        print(
+            f"  {record['call_number']}: {len(kept)} facts ({bound} from documents), {len(rejected)} rejected",
+            file=sys.stderr,
+        )
+    return report, documents
+
+
+def gate(report: Report) -> list[str]:
+    """Fields whose document facts are not yet precise enough to exclude a call."""
+    failing = []
+    for name in GATED_FIELDS:
+        precision = report.scores[name].precision
+        if precision is not None and precision < DOCUMENT_GATE:
+            failing.append(f"{name} {100 * precision:.0f}%")
+    return failing
 
 
 def _pct(value: float | None) -> str:
@@ -460,7 +550,8 @@ def show(reports: dict[str, Report], price_in: float = PRICE_IN, price_out: floa
             cells.append(f"{_pct(s.precision)} {_pct(s.recall)} {_pct(s.f1)} {s.tp + s.fn:3d}".rjust(22))
         print(name.ljust(28) + "".join(cells))
     for label, report in reports.items():
-        if label == "regex":
+        # The regex costs nothing, and the document facts are a part of the model's run
+        if label in ("regex", DOCUMENT):
             continue
         share = report.facts_rejected / max(1, report.facts_kept + report.facts_rejected)
         cost = (report.input_tokens * price_in + report.output_tokens * price_out) / 1e6
@@ -499,8 +590,16 @@ def main() -> None:
         raise SystemExit(str(error)) from None
     reports = {"regex": baseline(records)}
     if not args.baseline_only:
-        reports[f"{settings.llm_model} {PROMPT_VERSION}"] = model(records, load_inputs(args.path))
+        everything, documents = model(records, load_inputs(args.path))
+        reports[f"{settings.llm_model} {PROMPT_VERSION}"] = everything
+        reports[DOCUMENT] = documents
     show(reports, args.price_in, args.price_out)
+    if not args.baseline_only:
+        failing = gate(reports[DOCUMENT])
+        print(
+            f"\nDocument facts, gate {100 * DOCUMENT_GATE:.0f}% precision on {', '.join(GATED_FIELDS)}: "
+            + ("passed" if not failing else f"not passed ({', '.join(failing)})")
+        )
 
 
 if __name__ == "__main__":

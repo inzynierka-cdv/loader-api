@@ -14,8 +14,9 @@ ALL = "all"
 
 
 def _stated(field: str) -> str:
-    """The offer's field did not come from a model (gold.mart_offer.ai_fields lists those that did)."""
-    return f"(o.ai_fields -> '{field}') IS NULL"
+    """The offer's field binds: a source stated it, or the model quoted it from the regulamin or criteria
+    (gold.mart_offer.ai_fields lists the fields that came from the model, and how)."""
+    return f"COALESCE(o.ai_fields ->> '{field}', 'document') = 'document'"
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,13 @@ FACTS: tuple[Fact, ...] = (
     Fact("text", "COALESCE(o.description, o.page_text) IS NOT NULL"),
     Fact("own_page", "o.page_url IS NOT NULL"),
     Fact("call_code", "o.call_code IS NOT NULL", needs=("call_code",)),
+    # From extraction v6: the regulamin or criteria the model read, and what it found in them
+    Fact("documents", "jsonb_array_length(o.documents) > 0", needs=("documents",)),
+    Fact("project_value", "k.project_value", "k.project_value_hard"),
+    Fact("company_age", "k.company_age", "k.company_age_hard"),
+    Fact("aid_basis", "k.aid_basis", "k.aid_basis_hard"),
+    Fact("cost_types", "cardinality(o.cost_types) > 0", needs=("cost_types",)),
+    Fact("areas", "jsonb_array_length(o.areas) > 0", needs=("areas",)),
 )
 
 _CRITERIA = """
@@ -65,7 +73,13 @@ _CRITERIA = """
            bool_or(code IN ('SIZE', 'GROUP')) AS applicants,
            bool_or(code IN ('SIZE', 'GROUP') AND strictness = 'hard') AS applicants_hard,
            bool_or(code = 'SIZE') AS size,
-           bool_or(code = 'SIZE' AND strictness = 'hard') AS size_hard
+           bool_or(code = 'SIZE' AND strictness = 'hard') AS size_hard,
+           bool_or(code = 'PROJECT_VALUE') AS project_value,
+           bool_or(code = 'PROJECT_VALUE' AND strictness = 'hard') AS project_value_hard,
+           bool_or(code IN ('COMPANY_AGE', 'FISCAL_YEARS')) AS company_age,
+           bool_or(code IN ('COMPANY_AGE', 'FISCAL_YEARS') AND strictness = 'hard') AS company_age_hard,
+           bool_or(code = 'AID_BASIS') AS aid_basis,
+           bool_or(code = 'AID_BASIS' AND strictness = 'hard') AS aid_basis_hard
     FROM gold.mart_criterion
     GROUP BY offer_id
 """

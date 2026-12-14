@@ -134,6 +134,37 @@ because every run costs money. To try it locally, run `gcloud auth application-d
 docker compose exec -it loader python -m scripts.extract_calls --limit 5
 ```
 
+From prompt v6 (migration 021) the model also reads the call's regulamin and criteria:
+
+- **Input.** `app/extraction/input.py` appends each document to the listing and page text, after a header line
+  `=== Regulamin: <title> (<url>) ===`.
+  - A document over its cap (60 000 characters for a regulamin, 30 000 for criteria) keeps only the windows around
+    keywords on applicants, costs, places and conditions, densest first.
+  - On local data this gives 140 of 399 open calls a document. A first run reads about 3.6 million input tokens,
+    about 5 USD on `gemini-3.8-flash`.
+- **Provenance by code.** `app/extraction/validate.py` decides how sure each fact is:
+  - `document` when its quote is in the regulamin or criteria, with the document's address;
+  - `llm` when the quote is in the listing or page;
+  - a document fact whose number or PKD code is not in its quote also drops to `llm`.
+- **New facts.**
+  - Who may apply: types of `silver.beneficiary_type`, as one more list next to the portal's facets.
+  - A designated applicant.
+  - Company age and closed fiscal years.
+  - Eligible project value.
+  - Aid basis and intensity per company size.
+  - Consortium and partners.
+  - R&D and TRL.
+  - Smart specialisations.
+  - Project dates.
+  - Cost types (`silver.call_cost_type`).
+  - Places narrower than a voivodeship (`silver.call_area`, by name until TERYT is loaded).
+- **Gold.**
+  - Criteria from a document are hard (`gold.mart_criterion` carries `evidence` and `document_url`).
+  - A source's own column still wins over a document. `ops.v_fact_conflicts` lists where the two disagree.
+  - The backend lets document facts exclude a call only with `DOCUMENT_FACTS_HARD=true`. Turn it on once
+    `python -m scripts.eval_extraction score` reports the gate passed: at least 95% precision on the fields that
+    exclude.
+
 ## Fact coverage and replay
 
 How many live offers have each fact the matching needs, per source, and the change since a saved snapshot

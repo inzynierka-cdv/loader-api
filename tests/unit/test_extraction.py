@@ -9,7 +9,7 @@ from google.genai import errors, types
 
 from app.config import settings
 from app.extraction.client import ExtractorMisconfigured, GeminiExtractor, TransientError
-from app.extraction.facts import Criterion, facts_from
+from app.extraction.facts import Criterion, Tagged, facts_from
 from app.extraction.schema import CallExtraction
 from app.extraction.validate import normalize, pkd_code, validate
 
@@ -34,7 +34,14 @@ class TestValidate:
             extraction(sizes={"values": ["micro", "small", "medium", "small"], "evidence": "mikro, małe i średnie"}),
             TEXT,
         )
-        assert kept == {"sizes": {"values": ["micro", "small", "medium"], "evidence": "mikro, małe i średnie"}}
+        assert kept == {
+            "sizes": {
+                "values": ["micro", "small", "medium"],
+                "evidence": "mikro, małe i średnie",
+                "confidence": "llm",
+                "document_url": None,
+            }
+        }
         assert rejected == []
 
     def test_quote_is_compared_without_case_spacing_quotes_and_dashes(self) -> None:
@@ -146,7 +153,7 @@ class TestDetails:
         facts = facts_from(
             {"budget": {"amount": 3.5e8, "currency": "PLN"}, "institution": {"name": "Narodowe Centrum Badań i Rozwoju"}}
         )
-        assert (facts.budget, facts.institution) == ((3.5e8, "PLN"), "Narodowe Centrum Badań i Rozwoju")
+        assert (facts.budget, facts.institution) == ((3.5e8, "PLN", "llm"), ("Narodowe Centrum Badań i Rozwoju", "llm"))
         assert facts.criteria == []
 
 
@@ -174,8 +181,9 @@ class TestFacts:
             Criterion("OWN_CONTRIBUTION", "gte", value_num=30),
             Criterion("SUPPORT_FORM", "eq", "grant"),
         ]
-        assert facts.themes == ["R_AND_D"]
+        assert facts.themes == [Tagged("R_AND_D")]
         assert facts.pkd == [("62.01.Z", "allowed", "llm"), ("01.11.Z", "excluded", "llm")]
+        assert {c.strictness for c in facts.criteria} == {"soft"}
 
     def test_guesses_are_inferred_facts(self) -> None:
         facts = facts_from(
