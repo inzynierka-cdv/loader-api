@@ -101,6 +101,29 @@ To load the files of a local ingest run (`SINK=local`) with the metadata ingest 
 docker compose exec -it loader python -m scripts.upload_to_landing landing/portal/x.html --source portal --meta landing/portal/x.html.meta.json
 ```
 
+## Call documents
+
+The regulamin and the criteria of a call are where the binding conditions are written. The loader reads them as the
+source `call_document` (migration 020):
+
+- **Choice.** From the documents a call page lists (`silver.call_page_document`), `silver.document_role` decides
+  what a link is for, by the page's section and the link's title. A notice or list of changes, an annex, the
+  evaluation committee's rules and anything marked outdated are left out. `silver.v_page_document_choice` keeps a
+  page's first regulamin and first two documents of criteria. Only PDF and DOCX: a ZIP or an old `.doc` has no reader.
+- **Fetching.** After each mart refresh the loader publishes the chosen documents of open calls to
+  `control/call_document_targets.json`, next to the call pages' list (`app/core/page_targets.py`). Ingest fetches each
+  URL once and checks it again after 30 days, because an amended regulamin is published as a new file.
+- **Reading.** The format comes from the file's bytes (`app/core/parsers/office.py`). A PDF is read with pypdf, each
+  page after a marker `[s. N]`. A DOCX is read from `word/document.xml`: paragraphs, then table rows as cells joined
+  by ` | `. A scan without a text layer, a PDF with a password or a damaged file is quarantined with the reason,
+  never loaded empty.
+- **Result.** `silver.call_document` holds each text once, under the SHA-256 of the file's bytes
+  (content-addressed). Institutions upload one document once per call, each time under a new address. Ingest lands
+  the same bytes from a new URL as a copy (`dedupe: content_and_url`), the loader skips it as a duplicate, and its
+  entry in `ops.files` still says which content that URL serves (`silver.v_document_url`). `silver.v_call_document`
+  joins the texts to the calls. `ops.v_missing_call_documents` shows chosen documents of open calls without text,
+  with the last file's status.
+
 ## LLM extraction (Vertex AI)
 
 `extract_calls` reads call texts with Gemini on Vertex AI. It is off by default (`EXTRACT_ENABLED=false`)

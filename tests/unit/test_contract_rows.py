@@ -34,7 +34,9 @@ def run(table_spec: TableSpec, *records: dict[str, Any]):
 
 class TestEveryContract:
     def test_all_contracts_load(self) -> None:
-        assert sorted(load_contracts()) == ["bzp", "call_page", "feng", "govpl", "parp_calls", "portal", "sedia", "ted", "xlsx"]
+        assert sorted(load_contracts()) == [
+            "bzp", "call_document", "call_page", "feng", "govpl", "parp_calls", "portal", "sedia", "ted", "xlsx"
+        ]
 
     @pytest.mark.parametrize("source", sorted(CONTRACTS))
     def test_marts_exist_as_sql_files(self, source: str) -> None:

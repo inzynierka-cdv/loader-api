@@ -126,6 +126,29 @@ def test_spaces_in_a_link_are_encoded() -> None:
     assert any("zal.%20do%20Uchwaly%20KM%20208" in url for url in urls)
 
 
+@pytest.mark.parametrize(
+    ("href", "expected"),
+    [
+        # Verbatim from the page of FEDS.09.07-IP.03-558/26 (December 2026): the institution pasted an address after junk
+        (
+            "/umbraco/plugins/:https:/funduszeuedolnoslaskie.pl/sites/default/files/2026/11/15063/zal.%20do.pdf",
+            "https://funduszeuedolnoslaskie.pl/sites/default/files/2026/11/15063/zal.%20do.pdf",
+        ),
+        (
+            "2027:https://funduszeuedolnoslaskie.pl/sites/default/files/2026/01/12613/kryteria.pdf",
+            "https://funduszeuedolnoslaskie.pl/sites/default/files/2026/01/12613/kryteria.pdf",
+        ),
+        # A redirect's parameter is not a pasted address
+        ("/redirect?url=https://example.test/a.pdf", "https://www.funduszeunijne.gov.pl/redirect?url=https://example.test/a.pdf"),
+        ("/media/1/Regulamin.pdf", "https://www.funduszeunijne.gov.pl/media/1/Regulamin.pdf"),
+    ],
+)
+def test_a_pasted_address_is_the_link(href: str, expected: str) -> None:
+    from app.core.parsers.sites.funduszeunijne import _absolute
+
+    assert _absolute(href, SITE + "nr-feds0907") == expected
+
+
 def test_a_page_in_another_template_gives_no_facts_but_keeps_its_text() -> None:
     [record] = parse_records(CONTRACTS["call_page"], fixture_bytes("call_page.html"), SITE + "inny-szablon")
     assert record["site"] == "funduszeunijne"

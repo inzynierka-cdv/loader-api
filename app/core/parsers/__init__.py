@@ -13,6 +13,7 @@ from app.core.contracts import Contract
 from app.core.parsers.base import ParseError, Record
 from app.core.parsers.documents import parse_json, parse_jsonl
 from app.core.parsers.markup import parse_html
+from app.core.parsers.office import parse_document
 from app.core.parsers.tabular import parse_csv, parse_xlsx
 
 PARSERS: dict[str, Callable[[Contract, bytes, str | None], Iterator[Record]]] = {
@@ -21,6 +22,7 @@ PARSERS: dict[str, Callable[[Contract, bytes, str | None], Iterator[Record]]] = 
     "xlsx": parse_xlsx,
     "html": parse_html,
     "csv": parse_csv,
+    "document": parse_document,
 }
 
 

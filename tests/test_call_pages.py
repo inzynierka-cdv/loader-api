@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Connection, text
 
-from app.core.page_targets import TARGETS_PATH, page_targets, publish_page_targets
+from app.core.page_targets import TARGET_LISTS, publish_targets, targets
 from app.core.parsers import parse_records
 from app.core.processing import load_records
 from app.core.registry import CONTRACTS
@@ -21,6 +21,11 @@ from app.handlers import refresh_marts as handler
 from tests.conftest import file_meta, fixture_bytes
 
 PAGE = fixture_bytes("call_page.html")
+CALL_PAGES = next(target_list for target_list in TARGET_LISTS if target_list.name == "call_page")
+
+
+def page_targets(conn: Connection) -> list[str]:
+    return targets(conn, CALL_PAGES)
 
 
 def land_page(conn: Connection, url: str, content: bytes = PAGE, landed_at: str = "2026-11-22T12:00:00+00:00") -> int:
@@ -174,12 +179,12 @@ class TestPublish:
         add_call(conn, url)
         client = FakeClient()
 
-        first = publish_page_targets(conn, client)
-        again = publish_page_targets(conn, client)
+        first = publish_targets(conn, CALL_PAGES, client)
+        again = publish_targets(conn, CALL_PAGES, client)
         add_call(conn, new_url())
-        changed = publish_page_targets(conn, client)
+        changed = publish_targets(conn, CALL_PAGES, client)
 
-        blob = client.bucket_.blobs[TARGETS_PATH]
+        blob = client.bucket_.blobs["control/call_page_targets.json"]
         assert (first["changed"], again["changed"], changed["changed"]) == (True, False, True)
         assert changed["urls"] == first["urls"] + 1
         assert blob.uploads == 2
@@ -227,17 +232,21 @@ def forget_runs() -> Iterator[None]:
 
 @pytest.mark.usefixtures("forget_runs")
 class TestRefreshHook:
-    def test_the_refresh_reports_the_published_list(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(handler, "publish_page_targets", lambda conn: {"urls": 3, "changed": False})
+    def test_the_refresh_reports_the_published_lists(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(handler, "publish_targets", lambda conn, target_list: {"urls": 3, "changed": False})
         result: dict[str, Any] = handler.refresh_marts()
         assert result["status"] == "SUCCESS"
-        assert result["page_targets"] == {"urls": 3, "changed": False}
+        assert result["targets"] == {
+            "call_page": {"urls": 3, "changed": False},
+            "call_document": {"urls": 3, "changed": False},
+        }
 
     def test_a_failed_publish_does_not_fail_the_refresh(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        def broken(conn: Connection) -> dict[str, object]:
+        def broken(conn: Connection, target_list: object) -> dict[str, object]:
             raise RuntimeError("bucket unreachable")
 
-        monkeypatch.setattr(handler, "publish_page_targets", broken)
+        monkeypatch.setattr(handler, "publish_targets", broken)
         result = handler.refresh_marts()
         assert result["status"] == "SUCCESS"
-        assert "bucket unreachable" in result["page_targets"]["error"]
+        assert "bucket unreachable" in result["targets"]["call_page"]["error"]
+        assert "bucket unreachable" in result["targets"]["call_document"]["error"]

@@ -1,0 +1,39 @@
+source: call_document
+format: document
+raw_table: bronze.call_document
+raw_mode: jsonb
+# One landed file is one document of a call: its regulamin or its criteria, PDF or DOCX. Ingest fetches the URLs this
+# loader publishes after each mart refresh (control/call_document_targets.json, silver.v_call_document_target) and
+# sets source_url to the URL exactly as the call's page lists it. The text is kept once per content (the hash of the
+# bytes); ops.files says which content each URL serves (silver.v_document_url), so the same PDF under three addresses
+# is read once and joins all three. A scan without a text layer, a PDF with a password or a damaged file is
+# quarantined.
+parser:
+  document:
+    max_pages: 600
+core:
+  - table: silver.call_document
+    from: "$.records[*]"
+    key: [sha256]
+    event_time: last_seen_at
+    map:
+      # Of the bytes as the loader read them (app/handlers/new_file.py)
+      sha256: "$.file.sha256"
+      file_type: "@.file_type"
+      pages: "@.pages"
+      text: "@.text"
+      last_run_id: "$.file.run_id"
+      last_seen_at: "$.file.landed_at"
+    clean:
+      sha256: [text]
+      file_type: [text]
+      pages: [integer]
+      last_run_id: [text]
+      last_seen_at: [date]
+    required: [sha256, file_type, text, last_run_id, last_seen_at]
+    checks:
+      - column: sha256
+        regex: "^[0-9a-f]{64}$"
+    row_hash_exclude: [last_run_id, last_seen_at]
+    with_file_id: true
+    track_updated_at: true

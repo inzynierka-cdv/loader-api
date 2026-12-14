@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import Connection, text
 
 from app.core.offer_resolution import resolve_offers
-from app.core.page_targets import publish_page_targets
+from app.core.page_targets import TARGET_LISTS, TargetList, publish_targets
 from app.core.registry import CONTRACTS
 from app.db.session import engine
 
@@ -80,19 +80,19 @@ def _refresh(conn: Connection) -> dict[str, Any]:
         "offers": offers,
         "marts": refreshed,
         "files_published": published,
-        "page_targets": _publish_page_targets(conn),
+        "targets": {target_list.name: _publish_targets(conn, target_list) for target_list in TARGET_LISTS},
     }
     _close(conn, run_id, "SUCCESS", details)
     logger.info("Refreshed %s, published %d files", refreshed, published)
     return {"status": "SUCCESS", **details}
 
 
-def _publish_page_targets(conn: Connection) -> dict[str, object]:
-    """Tell ingest which call pages to fetch. Best effort: a bucket hiccup must not fail a done refresh."""
+def _publish_targets(conn: Connection, target_list: TargetList) -> dict[str, object]:
+    """Tell ingest what to fetch. Best effort: a bucket hiccup must not fail a done refresh."""
     try:
-        return publish_page_targets(conn)
+        return publish_targets(conn, target_list)
     except Exception as error:
-        logger.warning("Could not publish the call page targets: %s", error)
+        logger.warning("Could not publish the %s targets: %s", target_list.name, error)
         return {"error": str(error)}
 
 

@@ -56,6 +56,9 @@ FILE_TYPES = {"pdf", "doc", "docx", "odt", "rtf", "xls", "xlsx", "ods", "zip", "
 FILE_DETAILS = re.compile(r"\(\s*([a-z0-9]{2,4})\s+[\d.,]+\s*[kmg]?b\s*\)", re.IGNORECASE)
 # A link pasted with a browser extension's viewer in front of it: chrome-extension://<id>/https://...
 WRAPPED = re.compile(r"^chrome-extension://[a-z]+/(https?://.+)$", re.IGNORECASE)
+# A whole address pasted after something else: "2027:https://host/...", "/umbraco/plugins/:https:/host/...". Only
+# when no query precedes it, so that a redirect's parameter (?url=https://...) is not taken for the link
+PASTED = re.compile(r"^[^?#=]+?(https?):/+(?=[a-z0-9])(.+)$", re.IGNORECASE)
 # Characters a URL keeps as they are; % too, so an escape the page already made stays one
 URL_SAFE = "!#$%&'()*+,/:;=?@[]~"
 
@@ -177,6 +180,8 @@ def _absolute(href: str, base_url: str) -> str | None:
     href = href.strip()
     if wrapped := WRAPPED.match(href):
         href = wrapped.group(1)
+    elif not re.match(r"https?:", href, re.IGNORECASE) and (pasted := PASTED.match(href)):
+        href = f"{pasted.group(1).lower()}://{pasted.group(2)}"
     parts = urlsplit(urljoin(base_url, href))
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return None

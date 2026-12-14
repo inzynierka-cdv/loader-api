@@ -149,6 +149,17 @@ class HtmlPage(StrictModel):
     max_chars: int = 60000
 
 
+class DocumentSpec(StrictModel):
+    """A PDF or DOCX as one record of its text (app/core/parsers/office.py). Past a limit the file is rejected."""
+
+    max_pages: int = 600
+    # Letters per page on average below which a file counts as a scan without a text layer
+    min_letters_per_page: int = 40
+    max_chars: int = 2_000_000
+    # DOCX: the declared size of word/document.xml, checked before it is inflated
+    max_xml_bytes: int = 64 * 1024 * 1024
+
+
 class ParserSpec(StrictModel):
     # xlsx
     layouts: list[ParserLayout] = []
@@ -163,6 +174,8 @@ class ParserSpec(StrictModel):
     tables: str | None = None
     # html: the whole page is one record (title, text)
     page: HtmlPage | None = None
+    # document (PDF, DOCX)
+    document: DocumentSpec | None = None
     # csv
     delimiter: str = ","
     encoding: str = "utf-8"
@@ -170,7 +183,7 @@ class ParserSpec(StrictModel):
 
 class Contract(StrictModel):
     source: str
-    format: Literal["json", "jsonl", "xlsx", "html", "csv"]
+    format: Literal["json", "jsonl", "xlsx", "html", "csv", "document"]
     raw_table: str
     raw_mode: Literal["jsonb"]
     # Only for manifest contracts: the whole file is one document with a version field

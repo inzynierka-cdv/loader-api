@@ -70,7 +70,8 @@ def process_file(bucket_name: str, object_id: str, generation: str, source: str)
         contract = CONTRACTS.get(source)
         if contract is None:
             raise RejectedFile(f"No contract for source {source}")
-        prepared = _prepare(contract, content, file_meta(bucket_name, object_id, generation, file_id, metadata, landed_at))
+        meta = file_meta(bucket_name, object_id, generation, file_id, metadata, landed_at, sha256)
+        prepared = _prepare(contract, content, meta)
 
         with engine.begin() as conn:
             conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:source))"), {"source": source})
@@ -99,10 +100,19 @@ def process_file(bucket_name: str, object_id: str, generation: str, source: str)
 
 
 def file_meta(
-    bucket: str, path: str, generation: str, file_id: int, metadata: dict[str, str], landed_at: datetime
+    bucket: str,
+    path: str,
+    generation: str,
+    file_id: int,
+    metadata: dict[str, str],
+    landed_at: datetime,
+    sha256: str | None = None,
 ) -> dict[str, Any]:
-    """What contracts can read under `$.file`: the object metadata that ingest sets, plus what we know ourselves."""
-    return {
+    """What contracts can read under `$.file`: the object metadata that ingest sets, plus what we know ourselves.
+
+    `sha256` is of the bytes as the loader read them, so it wins over the one ingest wrote in the metadata.
+    """
+    meta = {
         # Files that did not come from ingest have no run; the file itself then stands in for it
         "run_id": f"file-{file_id}",
         "source_url": f"gs://{bucket}/{path}",
@@ -113,6 +123,9 @@ def file_meta(
         "generation": generation,
         "file_id": file_id,
     }
+    if sha256:
+        meta["sha256"] = sha256
+    return meta
 
 
 def _prepare(contract: Contract, content: bytes, meta: dict[str, Any]) -> Callable[[Connection], None]:

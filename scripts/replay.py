@@ -148,7 +148,13 @@ def replay_file(
     stored = latest_batch(conn, contract, file["id"])
     records = stored
     meta = file_meta(
-        file["bucket"], file["path"], file["generation"], file["id"], file["object_metadata"] or {}, file["landed_at"]
+        file["bucket"],
+        file["path"],
+        file["generation"],
+        file["id"],
+        file["object_metadata"] or {},
+        file["landed_at"],
+        file["sha256"],
     )
     if raw_files is not None:
         records = _parse(contract, raw_files.read(file), meta["source_url"])
