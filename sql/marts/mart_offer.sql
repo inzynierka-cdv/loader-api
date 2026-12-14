@@ -22,6 +22,7 @@
 -- cost_types: what a project's money may be spent on (silver.cost_type); areas: places narrower than a voivodeship
 -- where the project must be, as [{name, kind}] (not yet TERYT units); documents: the regulamin and criteria the model
 -- read, as [{role, title, url}].
+-- A region corrected by hand (silver.v_fact_override) replaces every other: regions_confidence is then 'correction'.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -231,6 +232,14 @@ areas AS (
     JOIN silver.call_area a ON a.call_number = s.call_number AND silver.confidence_rank(a.confidence) = s.tier
     GROUP BY s.offer_id
 ),
+-- A region corrected by hand (silver.v_fact_override): set gives the regions, block leaves none
+region_fix AS (
+    SELECT offer_id,
+           ARRAY_AGG(DISTINCT value_text ORDER BY value_text) FILTER (WHERE action = 'set') AS regions
+    FROM silver.v_fact_override
+    WHERE code = 'REGION'
+    GROUP BY offer_id
+),
 -- The regulamin and criteria of the offer's calls, each address once
 documents AS (
     SELECT d.offer_id,
@@ -286,8 +295,11 @@ SELECT w.offer_id,
             THEN la.currency ELSE w.currency END AS currency,
        w.for_sme,
        w.for_sme_origin AS dla_sme_pewnosc,
-       COALESCE(rg.regions, lr.regions, '{}') AS regions,
-       CASE WHEN rg.regions IS NOT NULL THEN 'rules' WHEN lr.regions IS NOT NULL THEN lr.confidence END AS regions_confidence,
+       CASE WHEN rf.offer_id IS NOT NULL THEN COALESCE(rf.regions, '{}')
+            ELSE COALESCE(rg.regions, lr.regions, '{}') END AS regions,
+       CASE WHEN rf.offer_id IS NOT NULL THEN CASE WHEN rf.regions IS NOT NULL THEN 'correction' END
+            WHEN rg.regions IS NOT NULL THEN 'rules'
+            WHEN lr.regions IS NOT NULL THEN lr.confidence END AS regions_confidence,
        COALESCE(pk.pkd, '{}') AS pkd,
        pk.pkd_confidence,
        COALESCE(ac.activity_profiles, '{}') AS activity_profiles,
@@ -318,7 +330,8 @@ SELECT w.offer_id,
                               THEN COALESCE(lb.confidence, 'llm') END,
            'amount', CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL
                                AND COALESCE(la.amount_min, la.amount_max) IS NOT NULL THEN la.confidence END,
-           'regions', CASE WHEN rg.regions IS NULL AND lr.regions IS NOT NULL THEN lr.confidence END,
+           'regions', CASE WHEN rf.offer_id IS NULL AND rg.regions IS NULL AND lr.regions IS NOT NULL
+                           THEN lr.confidence END,
            'pkd', CASE WHEN pk.pkd_confidence IN ('document', 'llm', 'inferred') THEN pk.pkd_confidence END,
            'activity_profiles', CASE WHEN ac.activity_confidence IN ('llm', 'inferred') THEN ac.activity_confidence END,
            'beneficiaries', CASE WHEN bf.beneficiaries_confidence IN ('document', 'llm')
@@ -347,6 +360,7 @@ LEFT JOIN llm_institution li USING (offer_id)
 LEFT JOIN cost_types ct USING (offer_id)
 LEFT JOIN areas ar USING (offer_id)
 LEFT JOIN documents dc USING (offer_id)
+LEFT JOIN region_fix rf USING (offer_id)
 LEFT JOIN page pg USING (offer_id)
 LEFT JOIN page_fact pf USING (offer_id)
 WHERE w.closes_at IS NULL OR w.closes_at >= now() - interval '90 days';

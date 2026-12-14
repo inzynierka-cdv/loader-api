@@ -165,6 +165,32 @@ From prompt v6 (migration 021) the model also reads the call's regulamin and cri
     `python -m scripts.eval_extraction score` reports the gate passed: at least 95% precision on the fields that
     exclude.
 
+## Corrections by hand
+
+A wrong fact is corrected with a file, the one manual step the pipeline allows. Upload a CSV to
+`landing/corrections/`:
+
+```csv
+call;code;action;operator;value_text;value_num;value_num_to;note
+FENG.01.01-IP.01-004/26;SIZE;set;in;micro;;;regulamin § 3: only micro firms
+FENG.01.01-IP.01-004/26;SIZE;set;in;small;;;
+FEPD.02.12-IZ.00-001/26;REGION;block;;;;;the model read the applicant's seat as the place of the project
+```
+
+- Use semicolons and UTF-8 (a BOM is fine, as Excel saves it). Numbers may use a decimal comma.
+- `block` removes the code from the call's offer whatever its confidence.
+- `set` replaces every other value of the code. It is a hard `column` fact with `value_origin = 'correction'` and
+  the note as `evidence`.
+- Each file is the whole list. A row missing from the next file stops counting.
+- `call` is the official call number or the loader's `call_number`. The correction counts for the whole offer.
+- `gold.mart_criterion` applies the corrections. REGION is also applied in `gold.mart_offer`, with
+  `regions_confidence = 'correction'`.
+- `ops.v_unmatched_corrections` lists rows whose call the loader does not know.
+
+```bash
+docker compose exec -it loader python -m scripts.upload_to_landing corrections.csv --source corrections
+```
+
 ## Fact coverage and replay
 
 How many live offers have each fact the matching needs, per source, and the change since a saved snapshot

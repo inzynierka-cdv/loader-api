@@ -8,10 +8,12 @@
 -- (silver.v_beneficiary_size: the funds portal's beneficiary filter, the model's list of applicants). When a call states
 -- its size both ways with the same confidence, the list of types wins: the listing's flag or audience text says less.
 -- evidence and document_url: the quote behind a model fact, and the document it is in.
+-- Corrections by hand (silver.v_fact_override) come first: a blocked code has no fact on the offer, and a set value
+-- replaces every other, as a hard 'column' fact with value_origin 'correction' and the person's note as evidence.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_criterion;
 
 CREATE MATERIALIZED VIEW gold.mart_criterion AS
-WITH criterion AS (
+WITH stated AS (
     SELECT call_number, code, operator, value_text, value_num, value_num_to, strictness, confidence, value_origin,
            evidence, document_url, 'listing'::text AS derived_from
     FROM silver.criterion
@@ -27,6 +29,17 @@ WITH criterion AS (
         ORDER BY e.beneficiary
         LIMIT 1
     ) b ON true
+),
+criterion AS (
+    SELECT s.*
+    FROM stated s
+    JOIN silver.call c USING (call_number)
+    WHERE NOT EXISTS (SELECT 1 FROM silver.v_fact_override o WHERE o.offer_id = c.offer_id AND o.code = s.code)
+    UNION ALL
+    SELECT call_number, code, operator, value_text, value_num, value_num_to, 'hard', 'column', 'correction',
+           note, NULL, 'listing'
+    FROM silver.v_fact_override
+    WHERE action = 'set'
 ),
 listing AS (
     SELECT n.call_number,

@@ -1,0 +1,65 @@
+source: corrections
+format: csv
+raw_table: bronze.corrections
+raw_mode: jsonb
+# Facts a person checked by hand, uploaded to landing/corrections/<date>.csv (the only manual step the pipeline allows:
+# a file in the landing zone). Each file is the whole list: a row missing from the next file stops counting.
+#
+# Columns (semicolon-separated, as Excel with Polish settings saves CSV; UTF-8, a BOM is fine):
+#   call          the call's official number (FENG.01.01-IP.01-004/26) or the loader's call_number (sedia:...)
+#   code          a criterion code of gold.mart_criterion: SIZE, REGION, AMOUNT, PROJECT_VALUE, COMPANY_AGE...
+#   action        block: no source and no model states this code for the call (a fact found wrong);
+#                 set: this value instead of every other (a row per value of a list, e.g. SIZE in micro, SIZE in small)
+#   operator      for set: eq, lte, gte, between, in, not_in, flag
+#   value_text, value_num, value_num_to   the value, as in gold.mart_criterion
+#   note          why, for the next person
+#
+# Gold applies them before it chooses the best fact (silver.v_fact_override, gold.mart_criterion): a set value has
+# confidence 'column' and is hard, a block removes the code's facts of every confidence.
+parser:
+  delimiter: ";"
+  encoding: utf-8-sig
+core:
+  - table: silver.fact_override
+    from: "$.records[*]"
+    key: [list, row_key]
+    load_mode: snapshot_scoped
+    scope: [list]
+    event_time: last_seen_at
+    map:
+      call: "@.call"
+      code: "@.code"
+      action: "@.action"
+      operator: "@.operator"
+      value_text: "@.value_text"
+      value_num: "@.value_num"
+      value_num_to: "@.value_num_to"
+      note: "@.note"
+      first_seen_at: "$.file.landed_at"
+      last_seen_at: "$.file.landed_at"
+    constants:
+      list: corrections
+      is_active: true
+    clean:
+      call: [text]
+      code: [text, upper]
+      action: [text, lower]
+      operator: [text, lower]
+      value_text: [text]
+      value_num: [{ number: { decimal: "," } }]
+      value_num_to: [{ number: { decimal: "," } }]
+      note: [text]
+      first_seen_at: [date]
+      last_seen_at: [date]
+    derive:
+      row_key: { hash: [call, code, action, operator, value_text, value_num, value_num_to] }
+    required: [call, code, action, last_seen_at]
+    checks:
+      - column: action
+        regex: "^(set|block)$"
+      - column: code
+        regex: "^[A-Z_]+$"
+    insert_only: [first_seen_at]
+    with_file_id: true
+    dedup_in_file: true
+marts: [mart_criterion, mart_offer]
