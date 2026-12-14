@@ -21,6 +21,9 @@ core:
       last_run_id: "$.run_id"
       last_seen_at: "$.fetched_at"
     constants: { source: parp_calls }
+    derive:
+      # PARP keys its calls by their official number already
+      call_code: { format: "{call_number}", then: [call_code] }
     row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true

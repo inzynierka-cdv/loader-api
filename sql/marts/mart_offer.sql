@@ -8,6 +8,10 @@
 -- ('inferred'). PKD the model guessed has pkd_confidence 'inferred' and loses to any code stated anywhere.
 -- ai_fields: every output field whose value came from the model, as {field: 'llm' | 'inferred'}, so the app can mark
 -- it. 'amount' covers amount_min, amount_max and currency; 'groups' is listed when the model added a group.
+-- selection_mode (competitive | non_competitive | rolling) and call_code (the official call number) come from the
+-- best-ranked listing of the offer that states them: the winning listing often does not.
+-- Every choice of a listing ends on call_number: listings of one file tie on source and last_seen_at, and without
+-- it the offer's status, dates and source could change from one refresh to the next.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
 CREATE MATERIALIZED VIEW gold.mart_offer AS
@@ -16,7 +20,7 @@ WITH ranked AS (
            silver.source_priority(n.source) AS source_rank,
            ROW_NUMBER() OVER (
                PARTITION BY n.offer_id
-               ORDER BY silver.source_priority(n.source), n.last_seen_at DESC
+               ORDER BY silver.source_priority(n.source), n.last_seen_at DESC, n.call_number
            ) AS winner_rank
     FROM silver.call n
     WHERE n.offer_id IS NOT NULL
@@ -29,11 +33,20 @@ sources AS (
     FROM ranked
     GROUP BY offer_id
 ),
+stated AS (
+    SELECT offer_id,
+           (ARRAY_AGG(silver.selection_mode(call_type) ORDER BY source_rank, last_seen_at DESC, call_number)
+               FILTER (WHERE silver.selection_mode(call_type) IS NOT NULL))[1] AS selection_mode,
+           (ARRAY_AGG(call_code ORDER BY source_rank, last_seen_at DESC, call_number)
+               FILTER (WHERE call_code IS NOT NULL))[1] AS call_code
+    FROM ranked
+    GROUP BY offer_id
+),
 region_src AS (
     SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number
     FROM ranked n
     JOIN silver.call_region r ON r.call_number = n.call_number
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 regions AS (
     SELECT s.offer_id, ARRAY_AGG(DISTINCT r.region_code ORDER BY r.region_code) AS regions
@@ -47,7 +60,7 @@ pkd_src AS (
     FROM ranked n
     JOIN silver.call_pkd p ON p.call_number = n.call_number AND p.polarity = 'allowed'
     GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
-    ORDER BY n.offer_id, MIN(silver.confidence_rank(p.confidence)), n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(p.confidence)), n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 pkd AS (
     SELECT s.offer_id,
@@ -65,7 +78,7 @@ activity_src AS (
     FROM ranked n
     JOIN silver.call_activity a ON a.call_number = n.call_number
     GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
-    ORDER BY n.offer_id, MIN(silver.confidence_rank(a.confidence)), n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(a.confidence)), n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 activity AS (
     SELECT s.offer_id,
@@ -83,7 +96,7 @@ theme_src AS (
     FROM ranked n
     JOIN silver.call_theme t ON t.call_number = n.call_number
     GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 themes AS (
     SELECT s.offer_id, ARRAY_AGG(DISTINCT t.theme_code ORDER BY t.theme_code) AS themes,
@@ -96,7 +109,7 @@ group_src AS (
     SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number
     FROM ranked n
     JOIN silver.call_group g ON g.call_number = n.call_number
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 groups AS (
     SELECT s.offer_id, ARRAY_AGG(DISTINCT g.group_code ORDER BY g.group_code) AS groups
@@ -109,7 +122,7 @@ llm_src AS (
     SELECT DISTINCT ON (n.offer_id, k.code) n.offer_id, k.code, n.call_number
     FROM ranked n
     JOIN silver.criterion k ON k.call_number = n.call_number AND k.confidence = 'llm'
-    ORDER BY n.offer_id, k.code, n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, k.code, n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 llm_fact AS (
     SELECT s.offer_id, k.code, k.operator, k.value_text, k.value_num, k.value_num_to
@@ -148,24 +161,25 @@ llm_budget AS (
     SELECT DISTINCT ON (n.offer_id) n.offer_id, d.budget
     FROM ranked n
     JOIN silver.call_llm_detail d ON d.call_number = n.call_number AND d.budget_currency = 'PLN'
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 llm_institution AS (
     SELECT DISTINCT ON (n.offer_id) n.offer_id, d.institution
     FROM ranked n
     JOIN silver.call_llm_detail d ON d.call_number = n.call_number AND d.institution IS NOT NULL
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
 ),
 page AS (
     SELECT DISTINCT ON (n.offer_id) n.offer_id, p.url AS page_url, p.text AS page_text,
            p.last_seen_at AS page_fetched_at
     FROM ranked n
     JOIN silver.v_call_page p ON p.call_number = n.call_number
-    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC
+    ORDER BY n.offer_id, n.source_rank, n.last_seen_at DESC, n.call_number
 )
 SELECT w.offer_id,
        w.source,
        s.sources,
+       st.call_code,
        w.title,
        COALESCE(i.name, w.institution_name, li.institution) AS institution,
        w.program,
@@ -180,6 +194,7 @@ SELECT w.offer_id,
            WHEN w.closes_at IS NOT NULL AND now() > w.closes_at THEN 'closed'
            ELSE 'open'
        END AS status,
+       st.selection_mode,
        COALESCE(w.budget_pln, lb.budget) AS budget_pln,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_min ELSE w.amount_min END AS amount_min,
        CASE WHEN w.amount_min IS NULL AND w.amount_max IS NULL THEN la.amount_max ELSE w.amount_max END AS amount_max,
@@ -219,6 +234,7 @@ SELECT w.offer_id,
        )) AS ai_fields
 FROM winner w
 JOIN sources s USING (offer_id)
+JOIN stated st USING (offer_id)
 LEFT JOIN silver.institution i ON i.code = w.institution_code
 LEFT JOIN regions rg USING (offer_id)
 LEFT JOIN pkd pk USING (offer_id)

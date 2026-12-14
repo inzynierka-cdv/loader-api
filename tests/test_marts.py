@@ -3,8 +3,27 @@ from collections.abc import Callable
 
 import pytest
 from sqlalchemy import Connection, text
+from sqlalchemy.exc import IntegrityError
 
 DAY = "interval '1 day'"
+
+
+@pytest.mark.parametrize(
+    ("call_type", "mode"),
+    [
+        ("nabór konkurencyjny", "competitive"),
+        ("konkuencyjny", "competitive"),
+        ("konkurs", "competitive"),
+        ("nabór niekonkurencyjny", "non_competitive"),
+        ("niekonkurencyjny", "non_competitive"),
+        ("ciągły", "rolling"),
+        # A date that slipped into the column says nothing about the mode
+        ("2026-12-30", None),
+        (None, None),
+    ],
+)
+def test_selection_mode_reads_the_call_type(conn: Connection, call_type: str | None, mode: str | None) -> None:
+    assert conn.execute(text("SELECT silver.selection_mode(:t)"), {"t": call_type}).scalar_one() == mode
 
 
 @pytest.fixture
@@ -216,6 +235,56 @@ class TestCanonicalOffer:
         ).one()
         assert row.source == "portal"
         assert row.sources == ["govpl", "portal"]
+
+    def test_selection_mode_and_call_code_come_from_the_listing_that_states_them(self, conn: Connection, offer) -> None:
+        link = f"https://example.test/{uuid.uuid4()}"
+        portal = offer("portal", canonical_url=link)
+        xlsx = offer("xlsx", canonical_url=link)
+        conn.execute(
+            text(
+                "UPDATE silver.call SET call_type = 'konkuencyjny', call_code = 'FEPK.08.01-IZ.00-001/24', "
+                "_row_hash = 'stated' WHERE call_number = :n"
+            ),
+            {"n": xlsx},
+        )
+        conn.exec_driver_sql("REFRESH MATERIALIZED VIEW gold.mart_offer")
+        row = conn.execute(
+            text("SELECT source, selection_mode, call_code FROM gold.mart_offer WHERE offer_id = :id"),
+            {"id": _offer_id(conn, portal)},
+        ).one()
+        assert row.source == "portal"
+        assert (row.selection_mode, row.call_code) == ("competitive", "FEPK.08.01-IZ.00-001/24")
+
+    def test_listings_of_one_file_that_tie_give_the_offer_the_same_winner_every_time(
+        self, conn: Connection, file_id: int
+    ) -> None:
+        link = f"https://example.test/{uuid.uuid4()}"
+        tag = uuid.uuid4()
+        # Same source, same last_seen_at (one transaction): only call_number tells them apart. Without it the row
+        # inserted last won, so the open one goes in last.
+        for number, closes in ((f"xlsx:a-{tag}", f"now() - {DAY}"), (f"xlsx:b-{tag}", "now() + interval '5 days'")):
+            conn.execute(
+                text(
+                    f"INSERT INTO silver.call (call_number, source, url, title, opens_at, closes_at, canonical_url, "
+                    f"last_run_id, last_seen_at, _file_id, _row_hash) "
+                    f"VALUES (:n, 'xlsx', :u, 'Call', now() - interval '10 days', {closes}, :u, 'r', now(), :f, 'h')"
+                ),
+                {"n": number, "u": link, "f": file_id},
+            )
+        offer_id = _offer_id(conn, f"xlsx:a-{tag}")
+        assert offer_id == _offer_id(conn, f"xlsx:b-{tag}")
+        conn.exec_driver_sql("REFRESH MATERIALIZED VIEW gold.mart_offer")
+        status = conn.execute(
+            text("SELECT status FROM gold.mart_offer WHERE offer_id = :id"), {"id": offer_id}
+        ).scalar_one()
+        assert status == "closed"
+
+    def test_a_call_code_must_be_written_the_official_way(self, conn: Connection, offer) -> None:
+        number = offer("xlsx")
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(
+                text("UPDATE silver.call SET call_code = 'feng0101-ip01-00426' WHERE call_number = :n"), {"n": number}
+            )
 
     def test_region_missing_on_the_winner_is_taken_from_the_next_source(self, conn: Connection, offer) -> None:
         link = f"https://example.test/{uuid.uuid4()}"

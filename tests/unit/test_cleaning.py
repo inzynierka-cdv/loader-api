@@ -6,6 +6,7 @@ from app.core.cleaning import (
     CleanError,
     apply_steps,
     bool_pl,
+    call_code,
     cpv_codes,
     date_value,
     derive_value,
@@ -106,6 +107,37 @@ class TestIdentifiers:
 
     def test_cpv_codes_without_a_code(self) -> None:
         assert cpv_codes("pieczywo") is None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("Nabór nr FEPD.02.12-IZ.00-001/26 dla JST", "FEPD.02.12-IZ.00-001/26"),
+            ("Ogłoszenie o naborze FENX.02.04-IW.01-005/26", "FENX.02.04-IW.01-005/26"),
+            ("https://www.funduszeunijne.gov.pl/nabory/feng0101-ip01-00426", "FENG.01.01-IP.01-004/26"),
+            ("https://www.gov.pl/web/nfosigw/fenx0204-iw01-00326---tryb", "FENX.02.04-IW.01-003/26"),
+            ("https://rpo.example.pl/nabor-fepk-08-01-iz-00-001-24", "FEPK.08.01-IZ.00-001/24"),
+            ("https://lubelskie.example/felu.08.05-iz.00-003-26", "FELU.08.05-IZ.00-003/26"),
+            ("https://fe.example/feds1801-ip01-50626-18", "FEDS.18.01-IP.01-506/26"),
+            ("FEMA.07.02-IP.01-129/2026", "FEMA.07.02-IP.01-129/26"),
+            ("KPOD.01.03-IW.01-001/24", "KPOD.01.03-IW.01-001/24"),
+        ],
+    )
+    def test_call_code_in_titles_and_links(self, raw: str, expected: str) -> None:
+        assert call_code(raw) == expected
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            # A project's number (four digits) runs many calls: it must not merge them
+            "FENG.02.24-IP.07-0001/23",
+            "https://www.funduszeunijne.gov.pl/nabory/aktualne-nabory",
+            "Działanie 1.1 Ścieżka SMART",
+            "XFENG.01.01-IP.01-004/26",
+            None,
+        ],
+    )
+    def test_no_call_code(self, raw) -> None:
+        assert call_code(raw) is None
 
 
 class TestUrl:

@@ -58,6 +58,8 @@ core:
       call_number: { format: "portal:{external_id}" }
       url: { format: "https://www.funduszeunijne.gov.pl{call_path}", then: [url] }
       canonical_url: { format: "https://www.funduszeunijne.gov.pl{call_path}", then: [url] }
+      # The call's number from its title, else from the slug of its link (feng0101-ip01-00426)
+      call_code: { format: "{title} {url}", then: [call_code] }
     scratch: [call_path]
     required: [call_number, external_id, title, url, last_run_id, last_seen_at]
     checks:

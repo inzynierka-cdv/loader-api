@@ -25,11 +25,14 @@ AiField = Literal[
 
 SupportForm = Literal["grant", "lump_sum", "cascade_grant", "loan", "voucher", "other"]
 
+SelectionMode = Literal["competitive", "non_competitive", "rolling"]
+
 # A call open to the whole country (or the whole EU) matches any region filter
 NATIONWIDE = ("country", "eu")
 
 _OFFER_COLUMNS = """
     SELECT offer_id::text AS offer_id,
+           call_code,
            title,
            institution,
            program,
@@ -39,6 +42,7 @@ _OFFER_COLUMNS = """
            sources,
            budget_pln,
            status,
+           selection_mode,
            (opens_at AT TIME ZONE 'Europe/Warsaw')::date AS opens_on,
            (closes_at AT TIME ZONE 'Europe/Warsaw')::date AS closes_on,
            approximate_deadline,
@@ -86,6 +90,8 @@ class CriterionOut(BaseModel):
 
 class OfferOut(BaseModel):
     offer_id: str
+    # Official call number (FENG.01.01-IP.01-004/26) when a listing states it
+    call_code: str | None = None
     title: str | None
     institution: str | None
     program: str | None
@@ -94,6 +100,8 @@ class OfferOut(BaseModel):
     sources: list[str]
     budget_pln: float | None
     status: str
+    # How applications are chosen; a non-competitive call names its applicant up front. None: not stated
+    selection_mode: SelectionMode | None = None
     # Calendar days in Europe/Warsaw
     opens_on: date | None
     closes_on: date | None

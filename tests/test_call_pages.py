@@ -91,18 +91,23 @@ class TestJoin:
 
         assert page_of(conn, number)["title"] == "Bony na cyfryzację"
 
-    def test_the_canonical_url_wins_over_the_listing_link(self, conn: Connection) -> None:
-        canonical = new_url()
-        number = add_call(conn, new_url(), canonical_url=canonical)
+    def test_the_page_is_the_listing_link_not_the_canonical_url(self, conn: Connection) -> None:
+        # A cascade call: canonical_url is its EU portal page (never fetched), url the project's own call page
+        link, canonical = new_url(), new_url()
+        number = add_call(conn, link, canonical_url=canonical)
         land_page(conn, canonical)
+        assert page_of(conn, number) is None
 
-        assert page_of(conn, number)["url"] == canonical
+        land_page(conn, link)
+        assert page_of(conn, number)["url"] == link
+        targets = page_targets(conn)
+        assert link in targets and canonical not in targets
 
     def test_calls_of_one_offer_share_its_page(self, conn: Connection) -> None:
-        canonical = new_url()
-        first = add_call(conn, new_url(), canonical_url=canonical)
-        second = add_call(conn, new_url(), canonical_url=canonical)
-        land_page(conn, canonical)
+        link, canonical = new_url(), new_url()
+        first = add_call(conn, link, canonical_url=canonical)
+        second = add_call(conn, link, canonical_url=canonical)
+        land_page(conn, link)
 
         assert page_of(conn, first) is not None and page_of(conn, second) is not None
 

@@ -62,6 +62,15 @@ def test_list_leaves_closed_calls_out_and_carries_the_columns(conn: Connection, 
     assert found.closes_on is not None
 
 
+def test_selection_mode_and_call_code_are_carried(conn: Connection, offer, refresh) -> None:
+    number = offer("govpl", **OPEN)
+    _set(conn, number, call_type="niekonkurencyjny", call_code="FENX.02.04-IW.01-005/26")
+    refresh()
+    found = get_offer(conn, str(_offer_id(conn, number)))
+    assert found is not None
+    assert (found.selection_mode, found.call_code) == ("non_competitive", "FENX.02.04-IW.01-005/26")
+
+
 def test_criteria_can_be_narrowed_to_some_codes(conn: Connection, offer, refresh) -> None:
     number = offer("portal", **OPEN)
     _set(conn, number, for_sme=True, for_sme_origin="column", region="mazowieckie")

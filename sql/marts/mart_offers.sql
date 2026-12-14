@@ -23,7 +23,8 @@ ranked AS (
                             WHEN 'sedia' THEN 6
                             ELSE 9
                         END,
-                        k.last_seen_at DESC
+                        k.last_seen_at DESC,
+                        k.call_number
            ) AS winner_rank,
            s.sources
     FROM keyed k

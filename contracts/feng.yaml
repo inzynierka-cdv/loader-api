@@ -95,6 +95,8 @@ core:
       call_number: { format: "feng:{key_tmp}" }
       for_sme_origin: { if_set: sme_heuristic, value: heuristic }
       for_sme: { coalesce: [sme_heuristic] }
+      # The call's number from its title or link; the grant schedule's project numbers (-0001/23) are not calls'
+      call_code: { format: "{title} {url}", then: [call_code] }
     scratch: [key_tmp, date_from_text, sme_heuristic]
     required: [call_number, title, url, last_run_id, last_seen_at]
     checks:

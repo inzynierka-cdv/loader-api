@@ -23,7 +23,7 @@ chosen AS (
     SELECT DISTINCT ON (offer_id, code) offer_id, code, call_number, confidence
     FROM present
     ORDER BY offer_id, code, confidence_rank > silver.confidence_rank('document'), source_rank,
-             confidence_rank, last_seen_at DESC
+             confidence_rank, last_seen_at DESC, call_number
 )
 SELECT c.offer_id,
        k.call_number,

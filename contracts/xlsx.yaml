@@ -94,6 +94,8 @@ core:
       call_number: { format: "xlsx:{key_tmp}" }
       for_sme_origin: { case: [{ if_set: for_sme, value: column }, { if_set: sme_heuristic, value: heuristic }] }
       for_sme: { coalesce: [for_sme, sme_heuristic] }
+      # The call's number from its name, else from the slug of its link (fepk-08-01-iz-00-001-24)
+      call_code: { format: "{title} {url}", then: [call_code] }
     scratch: [key_tmp, date_from_text, sme_heuristic]
     required: [call_number, title, url, last_run_id, last_seen_at]
     checks:
