@@ -65,6 +65,42 @@ them. The refresh records the counts in `ops.runs.details.offers`. To see which 
 docker compose exec -it postgres psql -U loader -d loader -c "SELECT * FROM silver.v_call_match"
 ```
 
+## Who may apply
+
+Applicant types are facts with a confidence, mapped to a fixed list (`silver.beneficiary_type`):
+
+- **Funds portal lists.** Ingest searches the portal once per beneficiary type and lands each result list whole (facet
+  harvesting). `silver.call_facet` keeps which lists a call is on.
+- **Aliases.** `silver.beneficiary_alias` maps the portal's ids to the list. A value without an alias decides nothing
+  and shows in `ops.v_unmapped_beneficiaries`.
+- **Call pages.** A site whose call pages share a template has a reader of its own (`app/core/parsers/sites/`, hosts
+  assigned in `contracts/call_page.yaml`). It takes facts from the template's fixed places into
+  `silver.call_page_fact` and the listed documents into `silver.call_page_document`. The generic page text does not
+  change.
+
+The portal tags calls by hand, sometimes wrongly. A list therefore excludes a company for certain (hard) only when the
+call's own page agrees (`silver.page_verdict`):
+
+- For a list of public bodies, the page's "who may apply" section names no company and no group a company may be
+  part of, such as providers of public services, health care, partnerships or social housing companies.
+- For a list of sizes, the page names only the sizes the list admits and no other companies, such as water companies
+  of any size.
+
+Until the page lands, or when it names such a group, the list only warns. A page that contradicts the list removes the
+fact. A list whose only types may or may not be companies claims nothing. To see contradictions, and pages whose
+template a reader no longer recognises:
+
+```bash
+docker compose exec -it postgres psql -U loader -d loader -c "SELECT * FROM ops.v_beneficiary_conflicts"
+docker compose exec -it postgres psql -U loader -d loader -c "SELECT * FROM ops.v_parser_drift"
+```
+
+To load the files of a local ingest run (`SINK=local`) with the metadata ingest set, pass the sidecar:
+
+```bash
+docker compose exec -it loader python -m scripts.upload_to_landing landing/portal/x.html --source portal --meta landing/portal/x.html.meta.json
+```
+
 ## LLM extraction (Vertex AI)
 
 `extract_calls` reads call texts with Gemini on Vertex AI. It is off by default (`EXTRACT_ENABLED=false`)
