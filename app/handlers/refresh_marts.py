@@ -81,6 +81,7 @@ def _refresh(conn: Connection) -> dict[str, Any]:
         "marts": refreshed,
         "files_published": published,
         "targets": {target_list.name: _publish_targets(conn, target_list) for target_list in TARGET_LISTS},
+        "parser_drift": _parser_drift(conn),
     }
     _close(conn, run_id, "SUCCESS", details)
     logger.info("Refreshed %s, published %d files", refreshed, published)
@@ -94,6 +95,21 @@ def _publish_targets(conn: Connection, target_list: TargetList) -> dict[str, obj
     except Exception as error:
         logger.warning("Could not publish the %s targets: %s", target_list.name, error)
         return {"error": str(error)}
+
+
+def _parser_drift(conn: Connection) -> dict[str, int]:
+    """Pages a site's reader no longer understands, per site (schema drift detection).
+
+    A warning in the log, which Cloud Monitoring (Ops Agent) turns into an alert: a changed page template makes the
+    reader lose facts without failing.
+    """
+    drift = {
+        row.site: row.pages
+        for row in conn.execute(text("SELECT site, count(DISTINCT url) AS pages FROM ops.v_parser_drift GROUP BY 1"))
+    }
+    if drift:
+        logger.warning("Parser drift: site readers missed required fields on %s", drift)
+    return drift
 
 
 def _record(conn: Connection, status: str, details: dict[str, Any]) -> None:

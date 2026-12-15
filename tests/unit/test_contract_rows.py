@@ -36,7 +36,7 @@ class TestEveryContract:
     def test_all_contracts_load(self) -> None:
         assert sorted(load_contracts()) == [
             "bzp", "call_document", "call_page", "corrections", "feng", "govpl", "parp_calls", "portal", "sedia",
-            "ted", "xlsx",
+            "ted", "teryt", "xlsx",
         ]
 
     @pytest.mark.parametrize("source", sorted(CONTRACTS))

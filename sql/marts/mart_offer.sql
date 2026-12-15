@@ -20,7 +20,8 @@
 -- From extraction v6 the model also reads the regulamin and the criteria. A model fact quoted from one has confidence
 -- 'document' and beats one read elsewhere ('llm'); ai_fields then says 'document' for that field.
 -- cost_types: what a project's money may be spent on (silver.cost_type); areas: places narrower than a voivodeship
--- where the project must be, as [{name, kind}] (not yet TERYT units); documents: the regulamin and criteria the model
+-- where the project must be, as [{name, kind, units}]: units are the TERYT code prefixes the place covers
+-- (silver.v_call_area_unit), null when the name did not resolve; documents: the regulamin and criteria the model
 -- read, as [{role, title, url}].
 -- A region corrected by hand (silver.v_fact_override) replaces every other: regions_confidence is then 'correction'.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
@@ -226,10 +227,12 @@ area_src AS (
 ),
 areas AS (
     SELECT s.offer_id,
-           jsonb_agg(jsonb_build_object('name', a.name, 'kind', a.kind) ORDER BY a.kind, a.name) AS areas,
+           jsonb_agg(jsonb_build_object('name', a.name, 'kind', a.kind, 'units', to_jsonb(u.units))
+                     ORDER BY a.kind, a.name) AS areas,
            MIN(a.confidence) AS areas_confidence
     FROM area_src s
     JOIN silver.call_area a ON a.call_number = s.call_number AND silver.confidence_rank(a.confidence) = s.tier
+    LEFT JOIN silver.v_call_area_unit u ON u.call_number = a.call_number AND u.name = a.name AND u.kind = a.kind
     GROUP BY s.offer_id
 ),
 -- A region corrected by hand (silver.v_fact_override): set gives the regions, block leaves none

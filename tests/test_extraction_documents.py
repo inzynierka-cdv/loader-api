@@ -142,7 +142,9 @@ class TestGold:
         )
         row = mart_offer(conn, number)
         assert (row["cost_types"], row["cost_types_confidence"]) == (["EQUIPMENT", "SOFTWARE"], "document")
-        assert (row["areas"], row["areas_confidence"]) == ([{"name": "powiat bieszczadzki", "kind": "county"}], "llm")
+        # units (TERYT) depend on the register being loaded: tests/test_reference_data.py checks them
+        assert [(a["name"], a["kind"]) for a in row["areas"]] == [("powiat bieszczadzki", "county")]
+        assert row["areas_confidence"] == "llm"
         assert row["ai_fields"] == {"cost_types": "document", "areas": "llm"}
 
         conn.exec_driver_sql("REFRESH MATERIALIZED VIEW gold.mart_criterion")

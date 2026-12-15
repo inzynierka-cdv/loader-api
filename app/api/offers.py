@@ -127,6 +127,9 @@ class AreaOut(BaseModel):
     name: str
     # subregion, county, municipality, fst, lag, osi, zit, rural, eastern_poland, other
     kind: str
+    # The TERYT code prefixes the place covers (a company's gmina is in it when one is a prefix of its code);
+    # None when the name did not resolve to a unit, so the place only informs
+    units: list[str] | None = None
 
 
 class DocumentOut(BaseModel):

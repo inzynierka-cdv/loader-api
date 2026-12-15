@@ -191,6 +191,32 @@ FEPD.02.12-IZ.00-001/26;REGION;block;;;;;the model read the applicant's seat as 
 docker compose exec -it loader python -m scripts.upload_to_landing corrections.csv --source corrections
 ```
 
+## Reference data
+
+Migration 023 adds the data that turns place names and aid rules into something a matcher can compare.
+
+- **TERYT** (source `teryt`). Download "TERC urzędowy" from eteryt.stat.gov.pl ("Pobieranie plików"), unpack the
+  CSV and upload it once a year:
+
+  ```bash
+  docker compose exec -it loader python -m scripts.upload_to_landing TERC_Urzedowy_2027-01-01.csv --source teryt
+  ```
+
+  A file that keeps less than 95% of the units in force is quarantined, so a cut file cannot retire the register.
+- **Seeded with their sources:**
+  - NUTS regions and subregions, with the county → subregion map from Eurostat's LAU–NUTS table;
+  - areas as TERYT code prefixes: NUTS regions and Eastern Poland (`silver.in_area`);
+  - the regional aid map 2022–2027 (Dz.U. 2026 poz. 1117): `silver.aid_intensity('1001042', 'small')` gives 70;
+  - the national smart specialisations (KIS).
+- **Places named by calls.** `silver.v_call_area_unit` resolves the model's places to TERYT units when exactly one
+  unit fits. `ops.v_unresolved_areas` lists the rest. `/offers` carries `areas[].units`.
+- **API:**
+  - `GET /dictionaries/teryt?q=kleszcz&level=municipality`
+  - `GET /dictionaries/teryt/1001042`: subregion, areas and aid by company size
+  - `GET /dictionaries/specialisations`
+  - `GET /dictionaries/cost-types`
+- **Parser drift.** `refresh_marts` logs a warning per site whose reader missed required fields.
+
 ## Fact coverage and replay
 
 How many live offers have each fact the matching needs, per source, and the change since a saved snapshot

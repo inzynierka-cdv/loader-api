@@ -1,0 +1,58 @@
+source: teryt
+format: csv
+raw_table: bronze.teryt
+raw_mode: jsonb
+# The official register of territorial units (TERC) from GUS: eteryt.stat.gov.pl, "Pobieranie plików", TERC
+# "urzędowy". Unpack the CSV from the ZIP and upload it to landing/teryt/ once a year (the register changes on
+# 1 January). Columns: WOJ;POW;GMI;RODZ;NAZWA;NAZWA_DOD;STAN_NA, semicolons, UTF-8 with a BOM.
+# Each file is the whole register: a unit missing from the next file is no longer in force.
+parser:
+  delimiter: ";"
+  encoding: utf-8-sig
+core:
+  - table: silver.teryt_unit
+    from: "$.records[*]"
+    key: [registry, code]
+    load_mode: snapshot_scoped
+    scope: [registry]
+    event_time: last_seen_at
+    map:
+      woj: "@.WOJ"
+      pow: "@.POW"
+      gmi: "@.GMI"
+      rodz: "@.RODZ"
+      name: "@.NAZWA"
+      kind_name: "@.NAZWA_DOD"
+      valid_on: "@.STAN_NA"
+      first_seen_at: "$.file.landed_at"
+      last_seen_at: "$.file.landed_at"
+    constants:
+      registry: TERC
+      is_active: true
+    clean:
+      woj: [text]
+      pow: [text]
+      gmi: [text]
+      rodz: [text]
+      name: [text]
+      kind_name: [text]
+      valid_on: [{ date: { as_date: true } }]
+      first_seen_at: [date]
+      last_seen_at: [date]
+    derive:
+      # 02, 0201, 0201011: voivodeship, county, gmina or part of one
+      code: { format: "{woj}{pow}{gmi}{rodz}" }
+    scratch: [woj, pow, gmi]
+    required: [code, name, last_seen_at]
+    checks:
+      - column: code
+        regex: '^(\d{2}|\d{4}|\d{7})$'
+    insert_only: [first_seen_at]
+    with_file_id: true
+quality:
+  # A cut file must not retire the units it lost: the register has over 4000, and a new one keeps at least 95% of
+  # the units in force (max_drop_ratio is the share a file must keep)
+  - min_rows: { silver.teryt_unit: 2000 }
+  - max_drop_ratio: { silver.teryt_unit: 0.95 }
+# mart_offer: the places a call names resolve to TERYT units (silver.v_call_area_unit)
+marts: [mart_offer]
