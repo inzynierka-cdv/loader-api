@@ -13,6 +13,8 @@ parser:
     sites:
       - parser: funduszeunijne
         hosts: [www.funduszeunijne.gov.pl, funduszeunijne.gov.pl]
+      - parser: govpl
+        hosts: [www.gov.pl, gov.pl]
 core:
   - table: silver.call_page
     from: "$.records[*]"

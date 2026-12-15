@@ -70,6 +70,21 @@ def role(conn: Connection, section: str, title: str, file_type: str = "pdf") -> 
         ),
         # Other sections never
         ("application_form", "Wzór wniosku o dofinansowanie", None),
+        # gov.pl lists every file under "Materiały": the title's start says what it is (titles from NFOŚiGW pages)
+        ("materials", "Regulamin naboru Gospodarka wodno-ściekowa poza granicami aglomeracji", "regulation"),
+        ("materials", "2 Regulamin trzeciego naboru Przemysł Energochłonny - OZE", "regulation"),
+        ("materials", "03_Regulamin_naboru_ciagłego_pp_7.1.2 pożyczki", "regulation"),
+        ("materials", "Regulamin Wyboru Projektów FENX0204-IW01-005_26 zmiana 25.11.2026-JOst", "regulation"),
+        ("materials", "4 Program Priorytetowy Przemysł Energochłonny - OZE", "regulation"),
+        ("materials", "PP_Edukacja_ekologiczna cz. 2 tekst jednolity", "regulation"),
+        ("materials", "Kryteria wyboru przedsięwzięć", "criteria"),
+        ("materials", "Załącznik nr 1 do Regulaminu Lista wymaganych załączników do wniosku o dofinansowanie", None),
+        ("materials", "zał_2_do_Regulaminu Ogłoszenie", None),
+        ("materials", "Ogłoszenie o naborze w programie Gospodarka wodno ściekowa poza granicami aglomeracji", None),
+        ("materials", "Zmiany Gospodarka wodno-ściekowa poza granicami aglomeracji 04.10.2026", None),
+        ("materials", "3_7 PP pomoc kontekstowa ver 4", None),
+        ("materials", "Regulamin pracy KOP", None),
+        ("materials", "Wytyczne w zakresie kosztów kwalifikowanych", None),
     ],
 )
 def test_what_a_listed_document_is_for(conn: Connection, section: str, title: str, expected: str | None) -> None:
@@ -142,6 +157,19 @@ class TestChoice:
             ("criteria", "Kryteria 14.02 Ścieki - Konkurencyjne"),
             ("regulation", "Regulamin_wyboru_projektow_14_2_Godpodarka_wodno_sciekowa_10_12_2026"),
         ]
+
+    def test_a_regulamin_wins_over_the_programme_listed_before_it(self, conn: Connection) -> None:
+        url = f"https://www.gov.pl/web/nfosigw/test-{uuid.uuid4()}"
+        land_page(conn, url, fixture_bytes("pages/govpl/przestrzen-dla-przyrody-1.html"))
+
+        assert choice(conn, url) == [("regulation", "Regulamin naboru ciągłego pp 4.2 2025")]
+
+    def test_a_page_without_a_regulamin_gives_its_programme(self, conn: Connection) -> None:
+        url = f"https://www.gov.pl/web/nfosigw/test-{uuid.uuid4()}"
+        page = fixture_bytes("pages/govpl/przestrzen-dla-przyrody-1.html")
+        land_page(conn, url, page.replace("Regulamin naboru ciągłego pp 4.2 2025<br/>".encode(), b"Zasady naboru<br/>"))
+
+        assert choice(conn, url) == [("regulation", "Program Priorytetowy Przestrzeń dla przyrody 4.1.1 2026")]
 
     def test_documents_of_open_calls_are_targets_those_of_closed_ones_are_not(self, conn: Connection) -> None:
         open_page, closed_page, unlinked_page = page_url(), page_url(), page_url()

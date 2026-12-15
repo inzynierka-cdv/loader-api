@@ -110,6 +110,8 @@ source `call_document` (migration 020):
   what a link is for, by the page's section and the link's title. A notice or list of changes, an annex, the
   evaluation committee's rules and anything marked outdated are left out. `silver.v_page_document_choice` keeps a
   page's first regulamin and first two documents of criteria. Only PDF and DOCX: a ZIP or an old `.doc` has no reader.
+  www.gov.pl lists every file of a call under one heading (section `materials`, migration 024), so there the start
+  of the title decides: a regulamin, else the priority programme, and criteria.
 - **Fetching.** After each mart refresh the loader publishes the chosen documents of open calls to
   `control/call_document_targets.json`, next to the call pages' list (`app/core/page_targets.py`). Ingest fetches each
   URL once and checks it again after 30 days, because an amended regulamin is published as a new file.

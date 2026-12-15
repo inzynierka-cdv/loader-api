@@ -144,9 +144,9 @@ def test_spaces_in_a_link_are_encoded() -> None:
     ],
 )
 def test_a_pasted_address_is_the_link(href: str, expected: str) -> None:
-    from app.core.parsers.sites.funduszeunijne import _absolute
+    from app.core.parsers.sites.text import absolute
 
-    assert _absolute(href, SITE + "nr-feds0907") == expected
+    assert absolute(href, SITE + "nr-feds0907") == expected
 
 
 def test_a_page_in_another_template_gives_no_facts_but_keeps_its_text() -> None:

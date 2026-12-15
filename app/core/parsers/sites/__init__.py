@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 from bs4 import BeautifulSoup
 
-from app.core.parsers.sites import funduszeunijne
+from app.core.parsers.sites import funduszeunijne, govpl
 from app.core.parsers.sites.base import FIELDS, Document, SitePage
 
 # (the page's tree, which a reader must leave as it found it; the page's URL, for its relative links)
@@ -20,6 +20,7 @@ SiteReader = Callable[[BeautifulSoup, str], SitePage]
 
 SITE_PARSERS: dict[str, SiteReader] = {
     "funduszeunijne": funduszeunijne.read,
+    "govpl": govpl.read,
 }
 
 __all__ = ["FIELDS", "SITE_PARSERS", "Document", "SitePage", "SiteReader"]

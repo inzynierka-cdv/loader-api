@@ -12,17 +12,26 @@ become values (one amount in złoty, one percentage, one call number). Anything 
 
 import copy
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from datetime import date
-from decimal import Decimal
 from pathlib import PurePosixPath
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 
-from app.core.cleaning import CALL_CODE, call_code
 from app.core.parsers.readable import inline, page_text
 from app.core.parsers.sites.base import Document, SitePage
+from app.core.parsers.sites.text import (
+    FILE_TYPES,
+    OUTDATED,
+    absolute,
+    amounts,
+    call_codes,
+    in_force,
+    only,
+    percentages,
+    selection_mode,
+)
 
 # h3 as the site prints it -> the fact its text is
 TEXT_SECTIONS = {
@@ -39,28 +48,8 @@ DOCUMENT_SECTIONS = {
     "Wzór umowy o dofinansowanie/o objęcie wsparciem": "agreement",
     "Linki": "links",
 }
-# What a section lists after one of these is no longer in force ("Nieaktualne:", "Wersje archiwalne:")
-OUTDATED = re.compile(r"nieaktualn|archiwaln", re.IGNORECASE)
 WINDOW = {"opens_at": ("span.dateFrom", "od"), "closes_at": ("span.dateTo", "do")}
-NON_COMPETITIVE = re.compile(r"niekonkurencyjn|pozakonkursow", re.IGNORECASE)
-COMPETITIVE = re.compile(r"(?<!nie)konkurencyjn", re.IGNORECASE)
-# 47 420 119 PLN, 8 626 000,00 zł, 5 mln zł; the currency right after the number (słownie: ... złotych is not one)
-AMOUNT = re.compile(
-    r"(?<![\d.,])(\d{1,3}(?:[ .  ]\d{3})+|\d+)(?:,(\d{1,2}))?\s*(mld|mln|tys\.?)?\s*(?:zł|pln|złotych)"
-    r"(?![a-ząćęłńóśźż])",
-    re.IGNORECASE,
-)
-MULTIPLIERS = {"mld": Decimal(10) ** 9, "mln": Decimal(10) ** 6, "tys": Decimal(1000), "tys.": Decimal(1000)}
-PERCENT = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{1,2})?)\s*(?:%|proc\b|procent)", re.IGNORECASE)
-FILE_TYPES = {"pdf", "doc", "docx", "odt", "rtf", "xls", "xlsx", "ods", "zip", "7z", "rar"}
 FILE_DETAILS = re.compile(r"\(\s*([a-z0-9]{2,4})\s+[\d.,]+\s*[kmg]?b\s*\)", re.IGNORECASE)
-# A link pasted with a browser extension's viewer in front of it: chrome-extension://<id>/https://...
-WRAPPED = re.compile(r"^chrome-extension://[a-z]+/(https?://.+)$", re.IGNORECASE)
-# A whole address pasted after something else: "2027:https://host/...", "/umbraco/plugins/:https:/host/...". Only
-# when no query precedes it, so that a redirect's parameter (?url=https://...) is not taken for the link
-PASTED = re.compile(r"^[^?#=]+?(https?):/+(?=[a-z0-9])(.+)$", re.IGNORECASE)
-# Characters a URL keeps as they are; % too, so an escape the page already made stays one
-URL_SAFE = "!#$%&'()*+,/:;=?@[]~"
 
 
 def read(soup: BeautifulSoup, url: str) -> SitePage:
@@ -75,23 +64,23 @@ def read(soup: BeautifulSoup, url: str) -> SitePage:
     sections = list(_sections(soup))
     texts = {TEXT_SECTIONS[name]: page_text(body) for name, body in reversed(sections) if name in TEXT_SECTIONS}
 
-    page.fact("call_code", _only(code for text in stated for code in _call_codes(text)))
+    page.fact("call_code", only(code for text in stated for code in call_codes(text)))
     if headline:
         status = headline.select_one("span.title")
         page.fact("status", inline(status) if status else None)
         for name, (selector, word) in WINDOW.items():
             found = headline.select_one(selector)
             page.fact(name, _day(inline(found), word) if found else None)
-    page.fact("selection_mode", _selection_mode([*stated, texts.get("who_may_apply", "")]))
+    page.fact("selection_mode", selection_mode([*stated, texts.get("who_may_apply", "")]))
     for field in TEXT_SECTIONS.values():
         text = texts.get(field)
         if field == "budget" and text:
-            text = _in_force(text)
+            text = in_force(text)
         page.fact(field, text)
         if field == "funding_level" and text:
-            page.fact("max_funding_pct", _only(_percentages(text)))
+            page.fact("max_funding_pct", only(percentages(text)))
         if field == "budget" and text:
-            page.fact("budget_pln", _only(_amounts(text)))
+            page.fact("budget_pln", only(amounts(text)))
     for name, body in sections:
         if name in DOCUMENT_SECTIONS:
             for document in _documents(body, DOCUMENT_SECTIONS[name], url):
@@ -110,19 +99,6 @@ def _sections(soup: BeautifulSoup) -> Iterator[tuple[str, Tag]]:
         yield inline(heading), body
 
 
-def _only(values: Iterable[str]) -> str | None:
-    """The value when the text gives exactly one; several different ones say nothing for sure."""
-    distinct = set(values)
-    return distinct.pop() if len(distinct) == 1 else None
-
-
-def _call_codes(text: str) -> Iterator[str]:
-    for found in CALL_CODE.finditer(text):
-        code = call_code(found.group(0))
-        if code:
-            yield code
-
-
 def _day(text: str, word: str) -> str | None:
     found = re.fullmatch(rf"{word}\s+(\d{{2}})\.(\d{{2}})\.(\d{{4}})", text)
     if not found:
@@ -131,33 +107,6 @@ def _day(text: str, word: str) -> str | None:
         return date(int(found[3]), int(found[2]), int(found[1])).isoformat()
     except ValueError:
         return None
-
-
-def _selection_mode(texts: list[str]) -> str | None:
-    text = "\n".join(texts)
-    non_competitive, competitive = bool(NON_COMPETITIVE.search(text)), bool(COMPETITIVE.search(text))
-    if non_competitive != competitive:
-        return "non_competitive" if non_competitive else "competitive"
-    return None
-
-
-def _in_force(text: str) -> str:
-    """The section up to where the page marks the rest outdated."""
-    found = OUTDATED.search(text)
-    return text[: found.start()].strip() if found else text
-
-
-def _amounts(text: str) -> Iterator[str]:
-    for digits, cents, multiplier, *_ in AMOUNT.findall(text):
-        value = Decimal(re.sub(r"\D", "", digits) + (f".{cents}" if cents else ""))
-        yield format(value * MULTIPLIERS.get(multiplier.lower(), Decimal(1)), "f")
-
-
-def _percentages(text: str) -> Iterator[str]:
-    for number in PERCENT.findall(text):
-        value = Decimal(number.replace(",", "."))
-        if value <= 100:
-            yield format(value.normalize(), "f")
 
 
 def _documents(body: Tag, section: str, base_url: str) -> Iterator[Document]:
@@ -169,23 +118,9 @@ def _documents(body: Tag, section: str, base_url: str) -> Iterator[Document]:
             continue
         if not isinstance(node, Tag) or node.name != "a" or not node.get("href"):
             continue
-        url = _absolute(str(node["href"]), base_url)
+        url = absolute(str(node["href"]), base_url)
         if url:
             yield Document(url, inline(node) or None, section, _file_type(url, node), current)
-
-
-def _absolute(href: str, base_url: str) -> str | None:
-    """The link as a URL to fetch: resolved against the page, without its fragment, spaces and Polish letters
-    percent-encoded (the site writes some file names raw); otherwise as the page gives it."""
-    href = href.strip()
-    if wrapped := WRAPPED.match(href):
-        href = wrapped.group(1)
-    elif not re.match(r"https?:", href, re.IGNORECASE) and (pasted := PASTED.match(href)):
-        href = f"{pasted.group(1).lower()}://{pasted.group(2)}"
-    parts = urlsplit(urljoin(base_url, href))
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return None
-    return quote(parts._replace(fragment="").geturl(), safe=URL_SAFE)
 
 
 def _file_type(url: str, link: Tag) -> str | None:

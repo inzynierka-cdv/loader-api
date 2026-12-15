@@ -24,8 +24,8 @@ FIELDS = {
 class Document:
     url: str
     title: str | None
-    # The page's section that lists it (regulation, criteria, application_form, agreement, links): what the site
-    # says the link is, not a guess from its name
+    # The page's section that lists it (regulation, criteria, application_form, agreement, links; materials where
+    # the site lists every file together): what the site says the link is, not a guess from its name
     section: str
     # pdf, docx, zip, ...; None for a web page
     file_type: str | None
