@@ -139,6 +139,25 @@ def test_changed_content_changes_the_hash(conn: Connection, land) -> None:
     assert row._row_hash != before
 
 
+def test_a_cancelled_topic_is_closed(conn: Connection, land) -> None:
+    # The search keeps a withdrawn topic as forthcoming (31094501); only its identifier and title say it is cancelled
+    document = json.loads(fixture_bytes("sedia_search.json"))
+    live, cancelled = document["results"][0], json.loads(json.dumps(document["results"][0]))
+    cancelled["metadata"]["identifier"] = ["HORIZON-EIE-2027-01-CONNECT-01-CANCELLED"]
+    cancelled["metadata"]["title"] = ["Startup Europe - CANCELLED"]
+    cancelled["metadata"]["status"] = ["31094501"]
+    live["metadata"]["status"] = ["31094501"]
+    document["results"] = [live, cancelled]
+    land(CONTRACTS["sedia"], json.dumps(document).encode())
+    status = dict(
+        conn.execute(
+            text("SELECT external_id, source_status FROM silver.call WHERE external_id = ANY(:ids)"),
+            {"ids": [live["metadata"]["identifier"][0], "HORIZON-EIE-2027-01-CONNECT-01-CANCELLED"]},
+        ).all()
+    )
+    assert status == {live["metadata"]["identifier"][0]: "announced", "HORIZON-EIE-2027-01-CONNECT-01-CANCELLED": "closed"}
+
+
 def test_last_duplicate_wins_in_core(conn: Connection, land) -> None:
     contract = CONTRACTS["sedia"]
     document = json.loads(fixture_bytes("sedia_search.json"))

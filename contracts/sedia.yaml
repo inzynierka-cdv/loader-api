@@ -31,6 +31,10 @@ core:
       # The topic's subject keywords, in English: the theme rules know the English words too
       area: "@.metadata.keywords"
       action_type_tmp: "@.metadata.typesOfAction[0]"
+      # A withdrawn topic stays in the search as forthcoming, only its identifier and title say so
+      # (HORIZON-EIE-2027-01-CONNECT-01-CANCELLED, "Startup Europe - CANCELLED")
+      cancelled_id_tmp: "@.metadata.identifier[0]"
+      cancelled_title_tmp: "@.metadata.title[0]"
       last_run_id: "$.file.run_id"
       last_seen_at: "$.file.landed_at"
       # Cascade calls (type 8): an EU project hands the money on. Their portal page shows next to nothing,
@@ -63,6 +67,8 @@ core:
       eligibility_text: [strip_html, { truncate: { max_chars: 20000 } }]
       area: [{ join: { sep: "; " } }, { truncate: { max_chars: 2000 } }]
       action_type_tmp: [text]
+      cancelled_id_tmp: [{ matches: { pattern: "CANCELL?ED", false_as_null: true } }]
+      cancelled_title_tmp: [{ matches: { pattern: "\\bCANCELL?ED\\b", false_as_null: true } }]
       call_title_tmp: [text]
       project_tmp: [text]
       project_link_tmp: [{ regex_extract: { pattern: 'href="(https?://[^"]+)"' } }, url]
@@ -95,13 +101,23 @@ core:
           HORIZON TMA MSCA Doctoral Networks - Industrial Doctorates: konsorcjum
           HORIZON Pre-commercial Procurement: konsorcjum
     derive:
+      cancelled_tmp: { coalesce: [cancelled_id_tmp, cancelled_title_tmp] }
+      source_status: { if_set: cancelled_tmp, value: closed, when: { cancelled_tmp: true } }
       audience: { coalesce: [consortium_tmp], then: [{ split: { sep: "," } }] }
       call_number: { format: "sedia:{external_id}" }
       # canonical_url stays the portal's: it is the offer's identity, and project sites are shared by calls
       url: { coalesce: [project_link_tmp, url], when: { support_form: cascade_grant } }
       title: { coalesce: [call_title_tmp, title], when: { support_form: cascade_grant } }
       program: { coalesce: [project_tmp, program], when: { support_form: cascade_grant } }
-    scratch: [call_title_tmp, project_tmp, project_link_tmp, action_type_tmp, consortium_tmp]
+    scratch:
+      - call_title_tmp
+      - project_tmp
+      - project_link_tmp
+      - action_type_tmp
+      - consortium_tmp
+      - cancelled_id_tmp
+      - cancelled_title_tmp
+      - cancelled_tmp
     required: [call_number, external_id, title, url, last_run_id, last_seen_at]
     checks:
       - { column: closes_at, gte_column: opens_at }
