@@ -23,6 +23,7 @@
 -- where the project must be, as [{name, kind, units}]: units are the TERYT code prefixes the place covers
 -- (silver.v_call_area_unit), null when the name did not resolve; documents: the regulamin and criteria the model
 -- read, as [{role, title, url}].
+-- pkd_excluded: codes the call rules out, from the listing with the most certain ones (never a guess).
 -- A region corrected by hand (silver.v_fact_override) replaces every other: regions_confidence is then 'correction'.
 DROP MATERIALIZED VIEW IF EXISTS gold.mart_offer;
 
@@ -81,6 +82,24 @@ pkd AS (
     FROM pkd_src s
     JOIN silver.call_pkd p
       ON p.call_number = s.call_number AND p.polarity = 'allowed' AND silver.confidence_rank(p.confidence) = s.tier
+    GROUP BY s.offer_id
+),
+-- Codes the call rules out, chosen the same way; only stated ones (the model's guesses are always 'allowed')
+pkd_excluded_src AS (
+    SELECT DISTINCT ON (n.offer_id) n.offer_id, n.call_number,
+           MIN(silver.confidence_rank(p.confidence)) AS tier
+    FROM ranked n
+    JOIN silver.call_pkd p ON p.call_number = n.call_number AND p.polarity = 'excluded'
+    GROUP BY n.offer_id, n.call_number, n.source_rank, n.last_seen_at
+    ORDER BY n.offer_id, MIN(silver.confidence_rank(p.confidence)), n.source_rank, n.last_seen_at DESC, n.call_number
+),
+pkd_excluded AS (
+    SELECT s.offer_id,
+           ARRAY_AGG(DISTINCT p.pkd_code ORDER BY p.pkd_code) AS pkd_excluded,
+           MIN(p.confidence) AS pkd_excluded_confidence
+    FROM pkd_excluded_src s
+    JOIN silver.call_pkd p
+      ON p.call_number = s.call_number AND p.polarity = 'excluded' AND silver.confidence_rank(p.confidence) = s.tier
     GROUP BY s.offer_id
 ),
 -- As for PKD: the call with the most certain profiles, then the best source; only that tier counts
@@ -305,6 +324,8 @@ SELECT w.offer_id,
             WHEN lr.regions IS NOT NULL THEN lr.confidence END AS regions_confidence,
        COALESCE(pk.pkd, '{}') AS pkd,
        pk.pkd_confidence,
+       COALESCE(px.pkd_excluded, '{}') AS pkd_excluded,
+       px.pkd_excluded_confidence,
        COALESCE(ac.activity_profiles, '{}') AS activity_profiles,
        ac.activity_confidence,
        COALESCE(bf.beneficiaries, '{}') AS beneficiaries,
@@ -350,6 +371,7 @@ JOIN stated st USING (offer_id)
 LEFT JOIN silver.institution i ON i.code = w.institution_code
 LEFT JOIN regions rg USING (offer_id)
 LEFT JOIN pkd pk USING (offer_id)
+LEFT JOIN pkd_excluded px USING (offer_id)
 LEFT JOIN activity ac USING (offer_id)
 LEFT JOIN beneficiaries bf USING (offer_id)
 LEFT JOIN themes tm USING (offer_id)

@@ -76,7 +76,7 @@ Działa cały potok od pliku w `landing/` do `gold` dla kilku źródeł (`contra
   - **Gold.**
     - W `mart_criterion` najpierw wygrywa kolumna lub filtr źródła, potem dokument, potem reszta. Gold podaje też `evidence` i `document_url`.
     - Sprzeczność kolumny z dokumentem pokazuje `ops.v_fact_conflicts`.
-    - `mart_offer` ma `cost_types`, `areas`, `documents` (przeczytane dokumenty), a `ai_fields` przyjmuje wartość `document`.
+    - `mart_offer` ma `cost_types`, `areas`, `documents` (przeczytane dokumenty) i `pkd_excluded` (kody wykluczone, nigdy zgadywane), a `ai_fields` przyjmuje wartość `document`.
     - Trigger `sync_call_derived` nie rusza kryteriów `llm` ani `document`.
 - Poprawki ręczne (źródło `corrections`, migracja 022): człowiek, który znalazł zły fakt, wgrywa do `landing/corrections/` CSV (średniki, UTF-8, BOM dozwolony; kolumny `call;code;action;operator;value_text;value_num;value_num_to;note`, opis w `contracts/corrections.yaml`). To jedyny ręczny krok, na jaki pozwala potok.
   - **Akcje.** `block` usuwa kod kryterium z oferty bez względu na pewność. `set` zastępuje wszystkie inne wartości kodu (wiersz na wartość listy) twardym faktem `column` z `value_origin = 'correction'` i notatką jako `evidence`.

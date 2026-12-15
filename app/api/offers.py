@@ -68,6 +68,8 @@ _OFFER_COLUMNS = """
            regions_confidence,
            pkd,
            pkd_confidence,
+           pkd_excluded,
+           pkd_excluded_confidence,
            activity_profiles,
            activity_confidence,
            beneficiaries,
@@ -166,6 +168,9 @@ class OfferOut(BaseModel):
     regions_confidence: str | None = None
     pkd: list[str]
     pkd_confidence: str | None = None
+    # PKD codes the call rules out (stated in a source or quoted from the regulamin), and how that is known
+    pkd_excluded: list[str] = []
+    pkd_excluded_confidence: str | None = None
     # Lines of business the call is for (codes of silver.activity_profile), today the model's guess
     activity_profiles: list[str] = []
     activity_confidence: str | None = None
