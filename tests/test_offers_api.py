@@ -62,6 +62,15 @@ def test_list_leaves_closed_calls_out_and_carries_the_columns(conn: Connection, 
     assert found.closes_on is not None
 
 
+def test_selection_mode_and_call_code_are_carried(conn: Connection, offer, refresh) -> None:
+    number = offer("govpl", **OPEN)
+    _set(conn, number, call_type="niekonkurencyjny", call_code="FENX.02.04-IW.01-005/26")
+    refresh()
+    found = get_offer(conn, str(_offer_id(conn, number)))
+    assert found is not None
+    assert (found.selection_mode, found.call_code) == ("non_competitive", "FENX.02.04-IW.01-005/26")
+
+
 def test_criteria_can_be_narrowed_to_some_codes(conn: Connection, offer, refresh) -> None:
     number = offer("portal", **OPEN)
     _set(conn, number, for_sme=True, for_sme_origin="column", region="mazowieckie")
@@ -154,3 +163,17 @@ def test_detail_carries_the_page_text_and_the_guessed_line_of_business(conn: Con
     assert listed.activity_profiles == ["AQUACULTURE", "FISHING"]
     assert listed.ai_fields == detail.ai_fields
     assert not hasattr(listed, "page_text")  # the list never carries the page
+
+def test_excluded_pkd_are_carried_apart_from_the_allowed_ones(conn: Connection, offer, refresh) -> None:
+    from app.extraction.facts import apply_facts, facts_from
+
+    number = offer("portal", **OPEN)
+    apply_facts(conn, number, facts_from({
+        "pkd": {"allowed": ["10.71.Z"], "excluded": ["01.11.Z", "03.12.Z"]},
+        "pkd_guess": {"codes": ["10.72.Z"]},
+    }))
+    refresh()
+    detail = get_offer(conn, str(_offer_id(conn, number)))
+    assert (detail.pkd, detail.pkd_confidence) == (["10.71.Z"], "llm")
+    # The model's guesses are always 'allowed': the excluded codes are only those stated
+    assert (detail.pkd_excluded, detail.pkd_excluded_confidence) == (["01.11.Z", "03.12.Z"], "llm")

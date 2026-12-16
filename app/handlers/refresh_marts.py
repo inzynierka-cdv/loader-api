@@ -5,7 +5,8 @@ from typing import Any
 
 from sqlalchemy import Connection, text
 
-from app.core.page_targets import publish_page_targets
+from app.core.offer_resolution import resolve_offers
+from app.core.page_targets import TARGET_LISTS, TargetList, publish_targets
 from app.core.registry import CONTRACTS
 from app.db.session import engine
 
@@ -48,6 +49,9 @@ def _refresh(conn: Connection) -> dict[str, Any]:
     ).scalar_one()
     try:
         t0 = conn.execute(text("SELECT now()")).scalar_one()
+        # Every mart groups listings by offer, so the offers are settled first, in a transaction of their own
+        with engine.begin() as tx:
+            offers = resolve_offers(tx)
         refreshed = []
         for mart in declared_marts():
             populated = conn.execute(
@@ -72,19 +76,40 @@ def _refresh(conn: Connection) -> dict[str, Any]:
     except Exception as error:
         _close(conn, run_id, "FAILED", {"error": str(error)})
         raise
-    details = {"marts": refreshed, "files_published": published, "page_targets": _publish_page_targets(conn)}
+    details = {
+        "offers": offers,
+        "marts": refreshed,
+        "files_published": published,
+        "targets": {target_list.name: _publish_targets(conn, target_list) for target_list in TARGET_LISTS},
+        "parser_drift": _parser_drift(conn),
+    }
     _close(conn, run_id, "SUCCESS", details)
     logger.info("Refreshed %s, published %d files", refreshed, published)
     return {"status": "SUCCESS", **details}
 
 
-def _publish_page_targets(conn: Connection) -> dict[str, object]:
-    """Tell ingest which call pages to fetch. Best effort: a bucket hiccup must not fail a done refresh."""
+def _publish_targets(conn: Connection, target_list: TargetList) -> dict[str, object]:
+    """Tell ingest what to fetch. Best effort: a bucket hiccup must not fail a done refresh."""
     try:
-        return publish_page_targets(conn)
+        return publish_targets(conn, target_list)
     except Exception as error:
-        logger.warning("Could not publish the call page targets: %s", error)
+        logger.warning("Could not publish the %s targets: %s", target_list.name, error)
         return {"error": str(error)}
+
+
+def _parser_drift(conn: Connection) -> dict[str, int]:
+    """Pages a site's reader no longer understands, per site (schema drift detection).
+
+    A warning in the log, which Cloud Monitoring (Ops Agent) turns into an alert: a changed page template makes the
+    reader lose facts without failing.
+    """
+    drift = {
+        row.site: row.pages
+        for row in conn.execute(text("SELECT site, count(DISTINCT url) AS pages FROM ops.v_parser_drift GROUP BY 1"))
+    }
+    if drift:
+        logger.warning("Parser drift: site readers missed required fields on %s", drift)
+    return drift
 
 
 def _record(conn: Connection, status: str, details: dict[str, Any]) -> None:

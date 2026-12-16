@@ -1,3 +1,4 @@
+import io
 import json
 import uuid
 from collections.abc import Callable, Iterator
@@ -53,6 +54,7 @@ def land(conn: Connection) -> Callable[..., int]:
         content: str | bytes,
         run_id: str = "run-1",
         landed_at: str = "2026-11-22T12:00:00+00:00",
+        meta: dict[str, Any] | None = None,
     ) -> int:
         if contract.source not in cleared:
             for spec in contract.core:
@@ -68,12 +70,26 @@ def land(conn: Connection) -> Callable[..., int]:
             ),
             {"source": contract.source, "path": str(uuid.uuid4())},
         ).scalar_one()
-        records = parse_records(contract, data)
+        # `meta`: the object metadata ingest sets, such as the facet a portal list was searched by
+        merged = {**file_meta(file_id, run_id, landed_at), **(meta or {})}
+        records = parse_records(contract, data, merged["source_url"])
         with conn.begin_nested():
-            load_records(conn, file_id, contract, records, file_meta(file_id, run_id, landed_at))
+            load_records(conn, file_id, contract, records, merged)
         return file_id
 
     return _land
+
+
+def pdf_without_text(pages: int = 2) -> bytes:
+    """What a scanner gives, less the image: pages and no text layer."""
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=595, height=842)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
 
 
 def jsonl(*records: dict[str, Any]) -> bytes:

@@ -81,9 +81,12 @@ def committed_calls() -> Iterator[Callable[..., str]]:
     yield _call
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM silver.call_change WHERE call_number = ANY(:n)"), {"n": numbers})
-        conn.execute(text("DELETE FROM silver.call WHERE call_number = ANY(:n)"), {"n": numbers})
-        # Without a canonical URL the trigger keys the offer by the call number
-        conn.execute(text("DELETE FROM silver.offer WHERE canonical_key = ANY(:n)"), {"n": numbers})
+        # Each call made its own offer: it has no number or link another listing shares
+        offers = conn.execute(
+            text("DELETE FROM silver.call WHERE call_number = ANY(:n) RETURNING offer_id"), {"n": numbers}
+        ).scalars().all()
+        if offers:
+            conn.execute(text("DELETE FROM silver.offer WHERE offer_id = ANY(:o)"), {"o": offers})
         conn.execute(text("DELETE FROM ops.files WHERE id = :id"), {"id": file_id})
         conn.execute(text("DELETE FROM ops.runs WHERE id > :id AND kind = 'extract_calls'"), {"id": last_run})
 

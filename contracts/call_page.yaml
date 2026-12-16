@@ -5,8 +5,16 @@ raw_mode: jsonb
 # One landed file is one call's page, on whatever site the listing links to. Ingest fetches the URLs this
 # loader publishes after each mart refresh (control/call_page_targets.json) and sets source_url to the URL
 # exactly as listed, so the page joins its calls on it (silver.v_call_page).
+# A site with a reader of its own (app/core/parsers/sites/) also gives facts from the template's fixed places and
+# the documents the page lists (migration 019). The generic text stays as it was: the model reads it, and a changed
+# text would make the model read every page again.
 parser:
-  page: {}
+  page:
+    sites:
+      - parser: funduszeunijne
+        hosts: [www.funduszeunijne.gov.pl, funduszeunijne.gov.pl]
+      - parser: govpl
+        hosts: [www.gov.pl, gov.pl]
 core:
   - table: silver.call_page
     from: "$.records[*]"
@@ -16,18 +24,63 @@ core:
       url: "$.file.source_url"
       title: "@.title"
       text: "@.text"
+      site: "@.site"
       last_run_id: "$.file.run_id"
       last_seen_at: "$.file.landed_at"
     clean:
       # Kept exactly as the call lists it: the join key with silver.call
       url: [text]
       title: [text, { truncate: { max_chars: 500 } }]
+      site: [text]
       last_run_id: [text]
       last_seen_at: [date]
     required: [url, text, last_run_id, last_seen_at]
     row_hash_exclude: [last_run_id, last_seen_at]
     with_file_id: true
     track_updated_at: true
+  # Facts of a page belong to its file: the views take those of the file the page row has (silver.v_page_fact)
+  - table: silver.call_page_fact
+    from: "$.records[*].facts[*]"
+    key: [url, field, ordinal]
+    event_time: last_seen_at
+    map:
+      url: "$.file.source_url"
+      field: "@.field"
+      ordinal: "@.ordinal"
+      # As the reader gave it: the lines of a section stay lines
+      value: "@.value"
+      last_seen_at: "$.file.landed_at"
+    clean:
+      url: [text]
+      field: [text]
+      ordinal: [integer]
+      last_seen_at: [date]
+    required: [url, field, ordinal, value, last_seen_at]
+    with_file_id: true
+  - table: silver.call_page_document
+    from: "$.records[*].documents[*]"
+    key: [url, ordinal]
+    event_time: last_seen_at
+    map:
+      url: "$.file.source_url"
+      ordinal: "@.ordinal"
+      doc_url: "@.url"
+      title: "@.title"
+      section: "@.section"
+      file_type: "@.file_type"
+      is_current: "@.current"
+      last_seen_at: "$.file.landed_at"
+    clean:
+      url: [text]
+      ordinal: [integer]
+      doc_url: [text]
+      title: [text, { truncate: { max_chars: 500 } }]
+      section: [text]
+      file_type: [text]
+      last_seen_at: [date]
+    required: [url, ordinal, doc_url, section, is_current, last_seen_at]
+    with_file_id: true
 quality:
   - min_rows: { silver.call_page: 1 }
-marts: [mart_offer]
+# mart_criterion: the call's page confirms or vetoes size facts from beneficiary lists (silver.v_beneficiary_size)
+marts: [mart_offer, mart_criterion]

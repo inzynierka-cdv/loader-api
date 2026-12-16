@@ -34,7 +34,7 @@ def _record(layout: ParserLayout, positions: dict[str, int], row: tuple[Any, ...
     return values
 
 
-def parse_xlsx(contract: Contract, content: bytes) -> Iterator[Record]:
+def parse_xlsx(contract: Contract, content: bytes, url: str | None = None) -> Iterator[Record]:
     spec = contract.parser
     if not spec.layouts:
         raise ParseError("The contract has no parser.layouts for xlsx")
@@ -80,7 +80,7 @@ def parse_xlsx(contract: Contract, content: bytes) -> Iterator[Record]:
         raise ParseError("No worksheet matches any of the contract layouts")
 
 
-def parse_csv(contract: Contract, content: bytes) -> Iterator[Record]:
+def parse_csv(contract: Contract, content: bytes, url: str | None = None) -> Iterator[Record]:
     spec = contract.parser
     try:
         text = content.decode(spec.encoding)

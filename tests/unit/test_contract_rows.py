@@ -34,7 +34,10 @@ def run(table_spec: TableSpec, *records: dict[str, Any]):
 
 class TestEveryContract:
     def test_all_contracts_load(self) -> None:
-        assert sorted(load_contracts()) == ["bzp", "call_page", "feng", "govpl", "parp_calls", "portal", "sedia", "ted", "xlsx"]
+        assert sorted(load_contracts()) == [
+            "bzp", "call_document", "call_page", "corrections", "feng", "govpl", "parp_calls", "portal", "sedia",
+            "ted", "teryt", "xlsx",
+        ]
 
     @pytest.mark.parametrize("source", sorted(CONTRACTS))
     def test_marts_exist_as_sql_files(self, source: str) -> None:
@@ -135,6 +138,54 @@ class TestFixtures:
             assert row["url"] == portal if 'href="http' not in further else row["url"] != portal
         assert any(row["url"] != row["canonical_url"] for row in built.rows)
 
+    def test_sedia_cascade_call_reads_its_text_from_description_or_eligibility(self) -> None:
+        rows = build("sedia", "sedia_search.json").rows
+        assert all(row["description"] or row["eligibility_text"] for row in rows)
+        # An empty description: the whole text of the call is in its eligibility field
+        assert any(row["description"] is None and row["eligibility_text"] for row in rows)
+        assert not any("<p" in (row["eligibility_text"] or "") for row in rows)
+
+    def test_sedia_topic_reads_conditions_keywords_and_consortium(self) -> None:
+        def topic(identifier: str, action: str) -> dict[str, Any]:
+            return {
+                "url": f"https://ec.europa.eu/info/funding-tenders/opportunities/portal/topic-details/{identifier}",
+                "metadata": {
+                    "identifier": [identifier],
+                    "title": ["Advanced materials for batteries"],
+                    "type": ["1"],
+                    "descriptionByte": ["<p>Expected outcome: better batteries.</p>"],
+                    "topicConditions": ["<h4>Eligible countries</h4><p>Described in Annex B.</p>"],
+                    "keywords": ["Advanced materials", "digital skills"],
+                    "typesOfAction": [action],
+                },
+            }
+
+        built = run(
+            CONTRACTS["sedia"].core[0],
+            topic("HORIZON-CL4-2027-01", "HORIZON  Research and Innovation Actions"),
+            topic("HORIZON-CL4-2027-02", "HORIZON Coordination and Support Actions"),
+        )
+        research, support = built.rows
+        assert research["description"] == "Expected outcome: better batteries."
+        assert research["eligibility_text"] == "Eligible countries Described in Annex B."
+        assert research["area"] == "Advanced materials; digital skills"
+        assert research["audience"] == ["konsorcjum"]
+        # A coordination action may have one applicant: it says nothing about consortia
+        assert support["audience"] is None
+        assert "action_type_tmp" not in research and "consortium_tmp" not in research
+
+    def test_call_numbers_come_from_titles_and_links(self) -> None:
+        portal = {row["call_code"] for row in build("portal", "portal_calls.html").rows}
+        assert "FENG.01.01-IP.01-004/26" in portal
+        assert "FENX.02.04-IW.01-005/26" in {row["call_code"] for row in build("govpl", "govpl_nfosigw.html").rows}
+        # Lower Silesia links carry the number as a slug only: feds1801-ip01-50626-18
+        assert "FEDS.18.01-IP.01-506/26" in {row["call_code"] for row in build("xlsx", "xlsx_regionalne.xlsx").rows}
+
+    def test_a_project_number_is_not_a_call_number(self) -> None:
+        rows = build("feng", "feng_paih.xlsx").rows
+        assert any(row["external_id"] == "FENG.02.24-IP.07-0001/23" for row in rows)
+        assert not any(row["call_code"] for row in rows)
+
     def test_sedia_duplicate_keeps_the_last_record(self) -> None:
         contract = CONTRACTS["sedia"]
         records = parse_records(contract, fixture_bytes("sedia_search.json"))
@@ -174,8 +225,10 @@ class TestFixtures:
             for row in build(source, fixture).rows:
                 assert (row["for_sme"] is None) == (row.get("for_sme_origin") is None)
 
-    def test_portal_filter_marks_sme_by_the_source_filter(self) -> None:
-        assert {row["for_sme_origin"] for row in build("portal", "portal_calls.html").rows} == {"source_filter"}
+    def test_portal_listing_says_nothing_about_size_itself(self) -> None:
+        # Who may apply comes from the beneficiary lists ingest harvests (silver.call_facet), not from the listing
+        rows = build("portal", "portal_calls.html").rows
+        assert {(row["for_sme"], row["for_sme_origin"]) for row in rows} == {(None, None)}
 
     def test_range_in_a_single_cell(self) -> None:
         row = build("govpl", "govpl_mrirw.html").rows[0]

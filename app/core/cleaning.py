@@ -287,6 +287,27 @@ def cpv_codes(value: Any) -> list[str] | None:
     return list(dict.fromkeys(re.findall(r"\d{8}-\d", result))) or None
 
 
+# A 2021-2027 EU-funds call number: programme, priority, action, institution kind and number, call, year. Links
+# carry it as a slug (feng0101-ip01-00426, fepk-08-01-iz-00-001-24, felu.08.05-iz.00-003-26). Exactly three digits
+# for the call: four (-0001/23) make a project's number, which must not merge the calls it runs.
+CALL_CODE = re.compile(
+    r"(?<![a-z0-9])(fe[a-z]{2,4}|kpo[a-z]{0,2})[.-]?(\d{2})[.-]?(\d{2})-([a-z]{2})[.-]?(\d{2})-(\d{3})[/-]?(?:20)?(\d{2})(?!\d)",
+    re.IGNORECASE,
+)
+
+
+def call_code(value: Any) -> str | None:
+    """The first call number in a title or a link, written the official way (`FENG.01.01-IP.01-004/26`)."""
+    result = text(value)
+    if result is None:
+        return None
+    found = CALL_CODE.search(result)
+    if found is None:
+        return None
+    programme, priority, action, kind, institution, number, year = found.groups()
+    return f"{programme.upper()}.{priority}.{action}-{kind.upper()}.{institution}-{number}/{year}"
+
+
 def url(value: Any) -> str | None:
     """Canonical http(s) URL: unwraps Outlook safe links, drops fragments and tracking parameters."""
     result = text(value)
@@ -457,6 +478,7 @@ REGISTRY: dict[str, Callable[..., Any]] = {
     "bool_pl": bool_pl,
     "nip": nip,
     "cpv_codes": cpv_codes,
+    "call_code": call_code,
     "url": url,
     "date": date_value,
     "is_period": is_period,

@@ -54,6 +54,7 @@ def test_refresh_publishes_merged_files_and_records_the_run(merged_file: int, la
         "mart_checklist",
         "mart_criterion",
         "mart_offer",
+        "mart_offer_alias",
         "mart_offer_history",
         "mart_offers",
         "mart_tenders",
@@ -66,11 +67,14 @@ def test_refresh_publishes_merged_files_and_records_the_run(merged_file: int, la
         "mart_checklist",
         "mart_criterion",
         "mart_offer",
+        "mart_offer_alias",
         "mart_offer_history",
         "mart_offers",
         "mart_tenders",
     ]
     assert run.details["files_published"] >= 1
+    # The offers are resolved before the marts group listings by them
+    assert set(run.details["offers"]) == {"offers", "listings_moved", "offers_created", "offers_merged", "offers_removed"}
 
 
 def test_files_that_are_not_merged_stay_as_they_are(last_run_id: int) -> None:
@@ -132,6 +136,7 @@ def test_declared_marts_come_from_the_contracts() -> None:
         "mart_checklist",
         "mart_criterion",
         "mart_offer",
+        "mart_offer_alias",
         "mart_offer_history",
         "mart_offers",
         "mart_tenders",

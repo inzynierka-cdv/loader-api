@@ -1,0 +1,1794 @@
+# Zbiór wzorcowy ekstrakcji: 42 naborów (feng 5, govpl 10, portal 15, sedia 5, xlsx 7), próbka 'gold-v1' z 2026-12-15.
+#
+# Jak etykietować:
+# - Wpisz prawdę o naborze: z listingu, strony naboru (url) i regulaminu lub kryteriów. Przy sprzeczności
+#   wiąże regulamin. Nie patrz na fakty pokazywane w aplikacji, żeby nie przenieść ich błędów do wzorca.
+# - null: żaden dokument tego nie mówi. Pustej listy nie wpisuj.
+# - true/false tylko wtedy, gdy dokument mówi to wprost.
+# - Kwoty w pełnych jednostkach waluty naboru (500000, nie 500 tys.), procenty jako liczby (85).
+# - Kody PKD w cudzysłowie: "62.01.Z".
+# - Literówki i postęp: python -m scripts.eval_extraction check <ten plik>
+#
+# Kody:
+#   sizes: micro, small, medium, large
+#   groups: startup, consortium, research_body, local_authority
+#   regions: dolnośląskie, kujawsko-pomorskie, lubelskie, lubuskie, łódzkie, małopolskie, mazowieckie,
+#     opolskie, podkarpackie, podlaskie, pomorskie, śląskie, świętokrzyskie, warmińsko-mazurskie,
+#     wielkopolskie, zachodniopomorskie, country, eu
+#   themes: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+#   activity_profiles: AGRICULTURE, LIVESTOCK, AQUACULTURE, FISHING, FORESTRY, FOOD_PROCESSING, MANUFACTURING,
+#     CONSTRUCTION, ENERGY, ENVIRONMENT, TRADE, TRANSPORT, TOURISM, IT, CREATIVE, PROFESSIONAL,
+#     RESEARCH, FINANCE, REAL_ESTATE, HEALTH, SOCIAL_CARE, EDUCATION, SPORT, PERSONAL_SERVICES
+#   support_form: grant, lump_sum, cascade_grant, loan, voucher
+#   selection_mode:
+#     competitive: konkurencyjny
+#     non_competitive: niekonkurencyjny: wnioskodawca określony przed naborem
+#     rolling: ciągły: wnioski oceniane na bieżąco, do wyczerpania środków
+#   beneficiaries:
+#     enterprise: przedsiębiorcy (wielkość w sizes)
+#     any_entity: każdy podmiot
+#     public_service_company: przedsiębiorstwa realizujące cele publiczne, operatorzy, przewoźnicy, wodociągi
+#     financial_institution: instytucje finansowe
+#     business_support: instytucje otoczenia biznesu, parki, inkubatory, ośrodki innowacji
+#     partnership: partnerstwa, konsorcja, klastry
+#     labour_market: instytucje rynku pracy
+#     health_care: podmioty lecznicze, uzdrowiska
+#     education: szkoły, przedszkola, ośrodki kształcenia
+#     culture_sport: instytucje kultury, kluby sportowe
+#     social_economy: ekonomia społeczna i pomoc społeczna
+#     farmer: rolnicy, grupy producentów rolnych
+#     fisher: rybacy
+#     research_body: uczelnie, instytuty, organizacje badawcze
+#     local_authority: JST, ich związki i jednostki
+#     public_body: administracja rządowa, agencje, inne podmioty publiczne
+#     ngo: fundacje, stowarzyszenia, LGD
+#     social_partner: izby gospodarcze, organizacje pracodawców, związki zawodowe
+#     church: kościoły i związki wyznaniowe
+#     individual: osoby fizyczne, gospodarstwa domowe
+#     housing: wspólnoty i spółdzielnie mieszkaniowe
+#     other: inne podmioty
+#   aid_bases:
+#     de_minimis: pomoc de minimis
+#     gber_regional: regionalna pomoc inwestycyjna (GBER art. 14)
+#     gber_sme: pomoc dla MŚP: inwestycje, doradztwo, targi (GBER art. 17-20)
+#     gber_rd: projekty badawczo-rozwojowe (GBER art. 25)
+#     gber_innovation: innowacje w MŚP, klastry (GBER art. 27-29)
+#     gber_training: szkolenia (GBER art. 31)
+#     gber_environment: ochrona środowiska i energia (GBER art. 36-49)
+#     not_state_aid: nabór bez pomocy publicznej
+#     other: inna podstawa
+#   area_kinds:
+#     subregion: podregion
+#     county: powiat
+#     municipality: gmina lub miasto
+#     fst: obszar Funduszu Sprawiedliwej Transformacji
+#     lag: obszar LGD lub RLGD
+#     osi: obszar strategicznej interwencji
+#     zit: obszar ZIT lub IIT
+#     rural: obszary wiejskie
+#     eastern_poland: Polska Wschodnia
+#     other: inny obszar
+#   cost_types: EQUIPMENT, CONSTRUCTION, REAL_ESTATE, INTANGIBLE, SOFTWARE, STAFF, RD_SERVICES, ADVISORY,
+#     TRAINING, PROMOTION, ENERGY_INSTALLATIONS, WORKING_CAPITAL
+---
+call_number: "feng:348e68d7e8a75051"
+source: "feng"
+title: "Polskie Mosty Technologiczne"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/12/NA-STRONE-WWW-03.12.2026v.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "feng:433629a0710dbf11"
+source: "feng"
+title: "Polskie Mosty Technologiczne"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/12/NA-STRONE-WWW-03.12.2026v.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "feng:646dabc0dbcd97fd"
+source: "feng"
+title: "Polskie Mosty Technologiczne"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/12/NA-STRONE-WWW-03.12.2026v.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "feng:663f46bc09d9ae51"
+source: "feng"
+title: "PRIME"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/12/NA-STRONE-WWW-03.12.2026v.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "feng:aca52be1fe32ce87"
+source: "feng"
+title: "PRIME"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/12/NA-STRONE-WWW-03.12.2026v.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:313ba181366b7e78"
+source: "govpl"
+title: "Poznanie budowy geologicznej na rzecz kraju"
+url: "https://www.gov.pl/web/nfosigw/poznanie-budowy-geologicznej-na-rzecz-kraju2"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:31a724efe6e93bd0"
+source: "govpl"
+title: "Edukacja ekologiczna Część 1) Edukacja ekologiczna na lata 2021-2028"
+url: "https://www.gov.pl/web/nfosigw/iii-nabor-2026-cz-1---parki-narodowe"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:397a434038dd417a"
+source: "govpl"
+title: "Działanie: FENX.02.04 Adaptacja do zmian klimatu, zapobieganie klęskom i katastrofom. Typ projektu Rozwijanie systemów ratownictwa, w tym zapobieganie, przeciwdziałanie i ograniczanie skutków zagrożeń związanych z pożarami lasów."
+url: "https://www.gov.pl/web/nfosigw/fenx0204-iw01-00726"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:45fe60c4670a78c1"
+source: "govpl"
+title: "Działanie: FENX.02.04 Adaptacja do zmian klimatu, zapobieganie klęskom i katastrofom. Typ projektu: Rozwój bazy wiedzy o zmianach klimatu i adaptacji do nich, w tym narzędzi analitycznych i platform informacyjnych, wspomaganie wdrażania adaptacji do zmian klimatu na różnych poziomach zarządzania, budowa świadomości."
+url: "https://www.gov.pl/web/nfosigw/fenx0204-iw01-00526---tryb-niekonkurencyjny"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:787495db828b7a8c"
+source: "govpl"
+title: "Gospodarka wodno-ściekowa w aglomeracjach Część 2) Współfinansowanie projektów Programu Fundusze Europejskie na Infrastrukturę, Klimat, Środowisko 2021-2027"
+url: "http://www.gov.pl/web/nfosigw/nabor-wnioskow-2022-dla-czesci-2-pozyczka-inwestycyjna"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:aee0d8d673d45ba3"
+source: "govpl"
+title: "Zmniejszenie uciążliwości wynikających z wydobywania kopalin"
+url: "https://www.gov.pl/web/nfosigw/zmniejszenie-uciazliwosci-wynikajacych-z-wydobywania-kopalin3"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:b17667fe9613faa2"
+source: "govpl"
+title: "Działanie: FENX.02.04 Adaptacja do zmian klimatu, zapobieganie klęskom i katastrofom. Typ projektu: Rozwijanie systemów prognozowania i ostrzegania środowiskowego."
+url: "https://www.gov.pl/web/nfosigw/fenx0204-iw01-00326"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:ce24b8ef41da65fa"
+source: "govpl"
+title: "Poprawa efektywności energetycznej budynków edukacyjnych"
+url: "https://www.gov.pl/web/nfosigw/harmonogram-naborow"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:d226128ec6072a6b"
+source: "govpl"
+title: "Magazyny ciepła w ciepłownictwie systemowym"
+url: "https://www.gov.pl/web/nfosigw/harmonogram-naborow"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "govpl:de7da15213c2850f"
+source: "govpl"
+title: "Edukacja ekologiczna Część 2) Współfinansowanie projektów Programu Fundusze Europejskie na Infrastrukturę, Klimat, Środowisko 2021-2027 oraz Programu Fundusze Europejskie dla Polski Wschodniej na lata 2021-2027"
+url: "https://www.gov.pl/web/nfosigw/ii-nabor-2025-cz-2---parki-narodowe---pozyczki"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:1027-wsparcie-infrastrukturalne-na-rzecz-wlaczenia-spolecznego-1"
+source: "portal"
+title: "10.27 Wsparcie infrastrukturalne na rzecz włączenia społecznego (363/26), Fundusze Europejskie dla Śląskiego"
+url: "https://www.funduszeunijne.gov.pl/nabory/1027-wsparcie-infrastrukturalne-na-rzecz-wlaczenia-spolecznego-1"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:141-gotowosc-cywilna-w-ramach-pracodawcow-i-przedsiebiorcow-1"
+source: "portal"
+title: "14.1 Gotowość cywilna w ramach pracodawców i przedsiębiorców, Fundusze Europejskie dla Lubuskiego"
+url: "https://www.funduszeunijne.gov.pl/nabory/141-gotowosc-cywilna-w-ramach-pracodawcow-i-przedsiebiorcow-1"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:15-rozwoj-i-podnoszenie-jakosci-e-uslug-sektora-publicznego-1"
+source: "portal"
+title: "1.5 Rozwój i podnoszenie jakości e-usług sektora publicznego, Fundusze Europejskie dla Pomorza Zachodniego"
+url: "https://www.funduszeunijne.gov.pl/nabory/15-rozwoj-i-podnoszenie-jakosci-e-uslug-sektora-publicznego-1"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:151-wzmocnienie-bezpieczenstwa-i-odpornosci-regionalnej-wielkopolski-7"
+source: "portal"
+title: "15.1 Wzmocnienie bezpieczeństwa i odporności regionalnej Wielkopolski, Fundusze Europejskie dla Wielkopolski"
+url: "https://www.funduszeunijne.gov.pl/nabory/151-wzmocnienie-bezpieczenstwa-i-odpornosci-regionalnej-wielkopolski-7"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:171-zintegrowana-terytorialnie-gotowosc-cywilna-i-infrastruktura-krytyczna-2"
+source: "portal"
+title: "17.1 Zintegrowana terytorialnie gotowość cywilna i infrastruktura krytyczna, Fundusze Europejskie dla Podlaskiego"
+url: "https://www.funduszeunijne.gov.pl/nabory/171-zintegrowana-terytorialnie-gotowosc-cywilna-i-infrastruktura-krytyczna-2"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:212-ochrona-bioroznorodnosci-00926"
+source: "portal"
+title: "2.12 Ochrona bioróżnorodności (009/26), Fundusze Europejskie dla Warmii i Mazur"
+url: "https://www.funduszeunijne.gov.pl/nabory/212-ochrona-bioroznorodnosci-00926"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:25-odpady-i-gospodarka-o-obiegu-zamknietym"
+source: "portal"
+title: "2.5 Odpady i gospodarka o obiegu zamkniętym, Fundusze Europejskie dla Opolskiego"
+url: "https://www.funduszeunijne.gov.pl/nabory/25-odpady-i-gospodarka-o-obiegu-zamknietym"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:31-czysty-transport-miejski-zit-1"
+source: "portal"
+title: "3.1 Czysty transport miejski (ZIT), Fundusze Europejskie dla Pomorza Zachodniego"
+url: "https://www.funduszeunijne.gov.pl/nabory/31-czysty-transport-miejski-zit-1"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:42-kolej-w-tent-4"
+source: "portal"
+title: "4.2 Kolej w TEN‐T, Fundusze Europejskie na Infrastrukturę, Klimat, Środowisko"
+url: "https://www.funduszeunijne.gov.pl/nabory/42-kolej-w-tent-4"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:43-przestrzen-spoleczna-wysokiej-jakosci-1"
+source: "portal"
+title: "4.3 Przestrzeń społeczna wysokiej jakości, Fundusze Europejskie dla Podlaskiego"
+url: "https://www.funduszeunijne.gov.pl/nabory/43-przestrzen-spoleczna-wysokiej-jakosci-1"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:51-rewitalizacja-miejska-1"
+source: "portal"
+title: "5.1 Rewitalizacja miejska, Fundusze Europejskie dla Podlaskiego"
+url: "https://www.funduszeunijne.gov.pl/nabory/51-rewitalizacja-miejska-1"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:611-edukacja-zawodowa-na-obszarach-objetych-strategia-iit-1"
+source: "portal"
+title: "6.11 Edukacja zawodowa na obszarach objętych Strategią IIT, Fundusze Europejskie dla Pomorza Zachodniego"
+url: "https://www.funduszeunijne.gov.pl/nabory/611-edukacja-zawodowa-na-obszarach-objetych-strategia-iit-1"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:86-integracja-spoleczna"
+source: "portal"
+title: "8.6 Integracja społeczna, Fundusze Europejskie dla Podkarpacia"
+url: "https://www.funduszeunijne.gov.pl/nabory/86-integracja-spoleczna"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:ferc0401-wzmocnienie-cyberbezpieczenstwa-oraz-rozwoj-odpornej-infrastruktury-przetwarzania-danychbkm-iv-nabor-niekonkurencyjny"
+source: "portal"
+title: "FERC.04.01 Wzmocnienie cyberbezpieczeństwa oraz rozwój odpornej infrastruktury przetwarzania danych(BKM) (IV nabór niekonkurencyjny), Fundusze Europejskie na Rozwój Cyfrowy"
+url: "https://www.funduszeunijne.gov.pl/nabory/ferc0401-wzmocnienie-cyberbezpieczenstwa-oraz-rozwoj-odpornej-infrastruktury-przetwarzania-danychbkm-iv-nabor-niekonkurencyjny"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "portal:priorytet-5-pomoc-techniczna"
+source: "portal"
+title: "Priorytet 5. Pomoc techniczna, Fundusze Europejskie dla Rybactwa"
+url: "https://www.funduszeunijne.gov.pl/nabory/priorytet-5-pomoc-techniczna"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "sedia:HORIZON-CL2-2027-01-TRANSFO-03"
+source: "sedia"
+title: "Rethinking sustainable competitiveness beyond traditional perspectives: role and contribution of the Social Economy"
+url: "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/HORIZON-CL2-2027-01-TRANSFO-03"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "sedia:HORIZON-CL5-2027-06-D6-08"
+source: "sedia"
+title: "Enhancing Mobility for All: affordable, reliable, and accessible multimodal transport for inclusive rural and urban connectivity – Societal Readiness pilot"
+url: "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/HORIZON-CL5-2027-06-D6-08"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "sedia:HORIZON-HLTH-2024-DISEASE-09-01"
+source: "sedia"
+title: "Understand, Model and Stop AMR Transmission"
+url: "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/45700455"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "sedia:HORIZON-HLTH-2027-03-TOOL-02"
+source: "sedia"
+title: "Advancing bio-printing of living cells for regenerative medicine"
+url: "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/HORIZON-HLTH-2027-03-TOOL-02"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "sedia:LIFE-2025-CET-EUCF"
+source: "sedia"
+title: "European City Facility – Eighth Call for Applications: Support local authorities in developing investment concepts for sustainable energy"
+url: "https://www.eucityfacility.eu"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "xlsx:0596cbf1c05c9fc5"
+source: "xlsx"
+title: "Innowacje społeczne"
+url: "https://www.funduszeunijne.gov.pl/nabory/51-innowacje-spoleczne-5"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "xlsx:2db0a4bc07a001df"
+source: "xlsx"
+title: "Wysokiej jakości system włączenia społecznego"
+url: "https://www.funduszeunijne.gov.pl/nabory/wypracowanie-i-wdrozenie-pilotazowych-modeli-spoldzielczych-sluzacych-wlaczeniu-spolecznemu-pracownikow"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "xlsx:9ea53d1fe615ccb2"
+source: "xlsx"
+title: "Adaptacja do zmian klimatu, zapobieganie klęskom i katastrofom"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/11/NABORY_Krajowe_Programy_grudzien.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "xlsx:c550c52e173ca914"
+source: "xlsx"
+title: "Ochrona środowiska pracy"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/11/Nabory_Programy_Regionalne_grudzien.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "xlsx:e4f1e848a46d319c"
+source: "xlsx"
+title: "Usługi wsparcia rodziny i pieczy zastępczej"
+url: "https://funduszeue.kujawsko-pomorskie.pl/nabory/dzialanie-08-25-uslugi-wsparcia-rodziny-i-pieczy-zastepczej-nabor-nr-fekp-08-25-iz-00-324-26"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "xlsx:fcdb3828976511f9"
+source: "xlsx"
+title: "Wsparcie planowania w transporcie"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/11/NABORY_Krajowe_Programy_grudzien.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych
+---
+call_number: "xlsx:fd4c95b5c51ea41e"
+source: "xlsx"
+title: "Gospodarka o obiegu zamkniętym"
+url: "https://funduszeeuropejskie.gov.pl/wp-content/uploads/2026/11/Nabory_Programy_Regionalne_grudzien.xlsx"
+notes: null  # skąd etykiety (np. regulamin, § 4 ust. 2) i wątpliwości
+expected:
+  sizes: null  # wielkości firm, które mogą złożyć wniosek: micro, small, medium, large
+  groups: null  # wnioskodawcy poza wielkością firmy: startup, consortium, research_body, local_authority
+  regions: null  # województwa realizacji projektu
+  themes: null  # tematy projektów: DIGITALISATION, R_AND_D, ENERGY_EFFICIENCY, RENEWABLES, EXPORT, TRAINING, INVESTMENT, STARTUP
+  pkd_allowed: null  # PKD dopuszczone wprost, np. ["62.01.Z"]
+  pkd_excluded: null  # PKD wykluczone wprost
+  pkd_guess: null  # PKD działalności wnioskodawców z opisu, gdy kodów nie podano
+  activity_profiles: null  # profile działalności wnioskodawców
+  amount_min: null  # dofinansowanie jednego projektu, w walucie naboru
+  amount_max: null  # jw.
+  aid_intensity_min: null  # poziom dofinansowania, % kosztów kwalifikowalnych
+  aid_intensity_max: null  # jw.
+  own_contribution_min: null  # minimalny wkład własny, %
+  support_form: null  # forma wsparcia: grant, lump_sum, cascade_grant, loan, voucher
+  selection_mode: null  # sposób wyboru projektów: competitive, non_competitive, rolling
+  beneficiaries: null  # kto może złożyć wniosek
+  designated_applicant: null  # true: wnioskodawca wskazany z góry z nazwy
+  firms_as_final_recipients: null  # true: wsparcie trafia do firm przez wnioskodawcę (operatora)
+  company_age_min_months: null  # minimalny wiek firmy w miesiącach
+  company_age_max_months: null  # maksymalny wiek firmy w miesiącach
+  min_closed_fiscal_years: null  # wymagana liczba zamkniętych lat obrotowych
+  eligible_cost_min: null  # minimalne koszty kwalifikowalne projektu, w walucie naboru
+  eligible_cost_max: null  # maksymalne koszty kwalifikowalne projektu
+  aid_bases: null  # podstawy pomocy publicznej
+  area_kinds: null  # rodzaje obszarów węższych niż województwo
+  areas: null  # jednostki węższe niż województwo, np. ["powiat bieszczadzki", "gmina Ustrzyki Dolne"]
+  consortium_required: null  # true: wymagane konsorcjum lub partnerstwo, false: tylko jeden wnioskodawca
+  research_partner_required: null  # true: w konsorcjum musi być jednostka naukowa
+  foreign_partner_required: null  # true: wymagany partner z innego kraju
+  rd_required: null  # true: projekt musi obejmować prace B+R
+  min_trl: null  # minimalny poziom gotowości technologicznej na starcie (1-9)
+  kis_required: null  # true: projekt musi wpisywać się w krajową inteligentną specjalizację
+  ris_required: null  # true: projekt musi wpisywać się w regionalną inteligentną specjalizację
+  cost_types: null  # rodzaje kosztów kwalifikowalnych

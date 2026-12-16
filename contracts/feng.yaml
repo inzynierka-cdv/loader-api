@@ -72,7 +72,9 @@ core:
       title: [text]
       url: [url]
       canonical_url: [url]
-      program: [text]
+      # Both schedules are FENG's. The priority cell spans its rows and PAIH has none, so an empty one is still FENG,
+      # which lets the offers match the same call in other sources (silver.programme_key)
+      program: [text, { default: { to: FENG } }]
       measure: [text]
       call_type: [lower]
       institution_name: [text]
@@ -95,6 +97,8 @@ core:
       call_number: { format: "feng:{key_tmp}" }
       for_sme_origin: { if_set: sme_heuristic, value: heuristic }
       for_sme: { coalesce: [sme_heuristic] }
+      # The call's number from its title or link; the grant schedule's project numbers (-0001/23) are not calls'
+      call_code: { format: "{title} {url}", then: [call_code] }
     scratch: [key_tmp, date_from_text, sme_heuristic]
     required: [call_number, title, url, last_run_id, last_seen_at]
     checks:
@@ -110,4 +114,4 @@ core:
     max_reject_ratio: 0.3
 quality:
   - min_rows: { silver.call: 1 }
-marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history]
+marts: [mart_offers, mart_offer, mart_criterion, mart_checklist, mart_offer_history, mart_offer_alias]
