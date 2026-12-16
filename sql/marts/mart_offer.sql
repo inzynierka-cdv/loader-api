@@ -38,6 +38,12 @@ WITH ranked AS (
     FROM silver.call n
     WHERE n.offer_id IS NOT NULL
 ),
+first_seen AS (
+    SELECT n.offer_id, MIN(z.valid_from) AS imported_at
+    FROM ranked n
+    JOIN silver.call_change z ON z.call_number = n.call_number
+    GROUP BY n.offer_id
+),
 winner AS (
     SELECT * FROM ranked WHERE winner_rank = 1
 ),
@@ -345,6 +351,7 @@ SELECT w.offer_id,
        pg.page_text,
        pg.page_fetched_at,
        w.last_seen_at,
+       fs.imported_at,
        w.last_seen_at < now() - interval '30 days' AS stale,
        jsonb_strip_nulls(jsonb_build_object(
            'institution', CASE WHEN i.name IS NULL AND w.institution_name IS NULL AND li.institution IS NOT NULL
@@ -388,6 +395,7 @@ LEFT JOIN documents dc USING (offer_id)
 LEFT JOIN region_fix rf USING (offer_id)
 LEFT JOIN page pg USING (offer_id)
 LEFT JOIN page_fact pf USING (offer_id)
+LEFT JOIN first_seen fs USING (offer_id)
 WHERE w.closes_at IS NULL OR w.closes_at >= now() - interval '90 days';
 
 CREATE UNIQUE INDEX ON gold.mart_offer (offer_id);
