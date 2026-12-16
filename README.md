@@ -166,6 +166,9 @@ From prompt v6 (migration 021) the model also reads the call's regulamin and cri
   - The backend lets document facts exclude a call only with `DOCUMENT_FACTS_HARD=true`. Turn it on once
     `python -m scripts.eval_extraction score` reports the gate passed: at least 95% precision on the fields that
     exclude.
+  - The gold set is `tests/eval/gold_calls.yaml`: 42 open calls taken from production listings (17 of them
+    with a regulamin or criteria in the model input), next to their frozen model input. It waits for its
+    labels; `python -m scripts.eval_extraction check tests/eval/gold_calls.yaml` shows the progress.
 
 ## Corrections by hand
 

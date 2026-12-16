@@ -2,7 +2,7 @@
 
     # 1. A sample of current calls to label. Writes the labels file and, next to it, the model input frozen
     #    as it is today (gold_calls.inputs.jsonl); refuses to overwrite either, so labels are never lost.
-    python -m scripts.eval_extraction export tests/eval/gold_calls.yaml --per-source 8
+    python -m scripts.eval_extraction export tests/eval/gold_calls.yaml --per-source 5
 
     # 2. Check the labels for typos (free), then score the regex rules already in silver (free) and the
     #    model (calls Vertex AI, costs money)
@@ -270,15 +270,25 @@ _BASELINE_SQL = text(
     """
 )
 
+# Open calls with a real link (local databases keep test fixtures at example.test), stratified by source and by
+# whether the model input has a regulamin or criteria: the gate for 'document' facts needs calls that have one,
+# so those count twice per source.
 _SAMPLE_SQL = text(
     """
     SELECT call_number, source, title, url FROM (
-        SELECT i.call_number, c.source, c.title, c.url,
-               row_number() OVER (PARTITION BY c.source ORDER BY md5(i.call_number || :seed)) AS n
+        SELECT i.call_number, c.source, c.title, c.url, d.has_document,
+               row_number() OVER (
+                   PARTITION BY c.source, d.has_document ORDER BY md5(i.call_number || :seed)
+               ) AS n
         FROM silver.v_extraction_input i
         JOIN silver.call c USING (call_number)
+        CROSS JOIN LATERAL (
+            SELECT EXISTS (SELECT 1 FROM silver.v_call_document v WHERE v.call_number = c.call_number) AS has_document
+        ) d
+        WHERE c.url NOT ILIKE '%%example.test%%'
+          AND (c.closes_at IS NULL OR c.closes_at > now())
     ) s
-    WHERE n <= :per_source
+    WHERE n <= CASE WHEN has_document THEN 2 * :per_source ELSE :per_source END
     ORDER BY source, call_number
     """
 )
@@ -567,7 +577,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     sample = commands.add_parser("export", help="write a sample of calls to label, and their model input")
     sample.add_argument("path", help="the labels file, e.g. tests/eval/gold_calls.yaml")
-    sample.add_argument("--per-source", type=int, default=8)
+    sample.add_argument("--per-source", type=int, default=5, help="calls per source; twice that with a document")
     sample.add_argument("--seed", default="gold-v1", help="another seed gives another sample")
     checking = commands.add_parser("check", help="check the labels for typos and count them (free)")
     checking.add_argument("path")
