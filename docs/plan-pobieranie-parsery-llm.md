@@ -42,13 +42,15 @@ Policzone na 42 zamrożonych wejściach z `tests/eval/gold_calls.inputs.jsonl` (
 ## Część A. Pobieranie (najpierw)
 
 **A1. Naprawić crontab: prawdopodobnie nic nie pobiera się dziś samo.**
-- `deploy/ingest/crontab` woła `POST /pull/xlsx`, a ingest od commita `df47d0e` (11.12) ma tylko `POST /pull?source=xlsx`. Stary adres zwróci 404.
-- Najpierw sprawdzić na produkcji `GET /runs` w ingeście: czy po 11.12 są przebiegi `schedule`.
+- `deploy/ingest/crontab` woła `POST /pull/xlsx`. Ten adres zniknął z ingestu 1.12 (commit `ef7be12`, scalenie `bb8794a`), więc zwróci 404. Wybór źródła wrócił 16.12 jako `POST /pull?source=xlsx`.
+- Najpierw sprawdzić na produkcji `GET /runs` w ingeście: czy po 1.12 są przebiegi `schedule`.
 - Zmienić trzy wywołania na `/pull?source=<nazwa>&trigger=schedule`.
+- Po wdrożeniu zrestartować kontener na `vm-ingest`: `sudo docker restart ingest-cron-1`. Crontab jest montowany jako pojedynczy plik, więc po `git pull` kontener nadal widzi stary. Docelowo `deploy.sh` powinien sam odtwarzać ten kontener.
 
 **A2. Dodać `call_page` i `call_document`.** Kolejność w cyklu 6-godzinnym:
 - listy → `refresh_marts` → strony → `refresh_marts` → dokumenty → `refresh_marts` → `extract_calls` → `refresh_marts`
 - Godziny ustalić po zmierzeniu czasu przebiegów: `wget` czeka 900 s, a 600 dokumentów co najmniej po 1 s może trwać dłużej.
+- Gdy brakuje listy adresów od loadera, ingest kończy przebieg sukcesem i zapisuje pusty kursor, więc następny pobierze wszystko od nowa. Kursor ma wtedy zostać bez zmian.
 - `infra/main.tf`: mapa `loader_commands` pozwala na jeden harmonogram na komendę, więc trzeba oddzielić nazwę zadania od komendy.
 
 **A3. Nowy adres `xlsx`** w `ingest-module/contracts/xlsx.yaml`: `https://funduszeeuropejskie.gov.pl/aktualne-nabory/`.
