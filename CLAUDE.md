@@ -22,6 +22,8 @@ Jest częścią pracy inżynierskiej. Wymagania prowadzącego: w pełni zautomat
 
 Poza zakresem tego repo: `web` (frontend), `api` (backend aplikacji, podpisane URL do uploadu), `ingest` (pobieranie z API i webhooki, zapis surowych plików do landingu), `infra` (Terraform).
 
+Dokumentacja w `docs/`: `docs/slownik.md` (słownik pojęć), `docs/synteza-zrodla-i-model.md` (analiza źródeł i docelowy model danych), `docs/plan-pobieranie-parsery-llm.md` (aktualny plan prac). `AGENTS.md` to kopia 1:1 tego pliku, więc oba zmienia się razem.
+
 ## Stan obecny
 
 Działa cały potok od pliku w `landing/` do `gold` dla kilku źródeł (`contracts/*.yaml`: `parp_calls`, `portal`, `xlsx`, `feng`, `sedia`, `ted`, `bzp`, `govpl`, `call_page`, `call_document`, `corrections`, `teryt`; formaty JSON, XLSX, CSV, HTML, PDF i DOCX, parsery w `app/core/parsers/`). Są marty (`sql/marts/*.sql`, odświeżane komendą `refresh_marts`, status `PUBLISHED`), `ops.rejected_rows`, `ops.runs` i API odczytu `GET /offers`, z którego korzysta `backend-api`. Loader działa na GCP (`vm-loader`, zob. „Wdrożenie”). Różnice względem sekcji „Architektura docelowa” są w „TODO”.
@@ -117,6 +119,8 @@ Działa cały potok od pliku w `landing/` do `gold` dla kilku źródeł (`contra
   Id ofert są stabilne. Oferta zostaje przy składowej z większością swoich wierszy, a składowa bierze najstarsze id. Pozostałe id stają się aliasami (`silver.offer_alias`, `gold.mart_offer_alias`, łańcuchy spłaszczone). `GET /offers/{id}` odpowiada na stary id ofertą, do której dołączył, a `GET /offers/aliases?ids=…` zwraca mapowanie dla backendu.
 
   Trigger `assign_offer` daje nowemu wierszowi tylko ofertę tymczasową: po numerze, potem po linku, inaczej nową. Przeniesienie wiersza do innej oferty nie uruchamia `sync_call_derived`. Pusta oferta jest usuwana, więc wiersz, który wróci po usunięciu, dostaje nowe id.
+
+  `imported_at` w `gold.mart_offer` i `/offers` to chwila, w której loader pierwszy raz zapisał którykolwiek z obecnych wierszy oferty (najwcześniejszy `valid_from` w `silver.call_change`), a nie data ogłoszenia naboru. Dołączenie starszego wiersza cofa tę datę, a po odtworzeniu bazy od zera liczy się ona od nowa.
 - Pomiar pokrycia faktów (`app/core/coverage.py`, migracja 015): `scripts/coverage_report.py` liczy dla źródła i faktu, ile żywych ofert ma fakt w ogóle (`known`) i jako twardy (`hard`, nie z modelu). `--save ETYKIETA` zapisuje migawkę w `ops.fact_coverage`, `--compare ETYKIETA` pokazuje zmianę. Zapytanie jest w kodzie, nie w widoku, bo marty są przy zmianie usuwane bez CASCADE. Migawka `baseline` to stan sprzed etapu 1 planu dokładności.
 - Replay (`scripts/replay.py`): przebudowa silver obecnym kontraktem z tego, co już wczytano. Domyślnie z rekordów w bronze; `--reparse` parsuje ponownie plik z landingu (po ścieżce i generacji, a lokalnie z `--raw-dir` po SHA-256, bo emulator nie trzyma plików) i dopisuje nowy odczyt do bronze jako kolejną partię tego samego pliku. Bronze zawiera wynik parsera z dnia wczytania, więc zmiana layoutu wymaga `--reparse`. Wiersze, których obecny kontrakt już nie buduje (klucz z hasha pól, które się zmieniły), są raportowane jako sieroty; `--drop-orphans` je usuwa razem z faktami modelu o nich.
 
