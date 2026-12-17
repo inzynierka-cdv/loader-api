@@ -5,7 +5,7 @@ eligibility belong to the backend, which knows the company.
 """
 
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -84,7 +84,8 @@ _OFFER_COLUMNS = """
            url,
            for_sme,
            dla_sme_pewnosc AS for_sme_origin,
-           ai_fields
+           ai_fields,
+           imported_at
     FROM gold.mart_offer
 """
 # The page text runs to tens of kilobytes per call: only the detail reads it
@@ -195,6 +196,7 @@ class OfferOut(BaseModel):
     # text ('llm') or guessed from it ('inferred'), keyed by field name; 'amount' stands for amount_min, amount_max
     # and currency. A field missing here came from a source.
     ai_fields: dict[AiField, AiKind] = {}
+    imported_at: datetime | None = None
     criteria: list[CriterionOut]
 
 

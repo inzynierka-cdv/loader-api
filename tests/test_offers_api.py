@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Callable
 
 import pytest
@@ -60,6 +61,25 @@ def test_list_leaves_closed_calls_out_and_carries_the_columns(conn: Connection, 
     assert found.groups == ["sme"]
     assert {c.code for c in found.criteria} >= {"SIZE", "REGION"}
     assert found.closes_on is not None
+    assert found.imported_at is not None
+
+
+def test_imported_at_is_the_earliest_listing_of_the_offer(conn: Connection, offer, refresh) -> None:
+    link = f"https://example.test/{uuid.uuid4()}"
+    govpl = offer("govpl", canonical_url=link, **OPEN)
+    portal = offer("portal", canonical_url=link, **OPEN)
+    conn.execute(
+        text("UPDATE silver.call_change SET valid_from = valid_from - interval '10 days' WHERE call_number = :n"),
+        {"n": govpl},
+    )
+    first = conn.execute(
+        text("SELECT MIN(valid_from) FROM silver.call_change WHERE call_number = :n"), {"n": govpl}
+    ).scalar_one()
+    refresh()
+    found = get_offer(conn, str(_offer_id(conn, portal)))
+    assert found is not None
+    assert found.sources == ["govpl", "portal"]
+    assert found.imported_at == first
 
 
 def test_selection_mode_and_call_code_are_carried(conn: Connection, offer, refresh) -> None:
