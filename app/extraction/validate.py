@@ -19,7 +19,7 @@ import unicodedata
 from datetime import date
 from typing import Any
 
-from app.extraction.input import segments
+from app.extraction.input import GAP, segments
 from app.extraction.schema import (
     INFERRED_FIELDS,
     AidFact,
@@ -111,6 +111,33 @@ def _stated(number: float, stated: list[float]) -> bool:
     return any(abs(number - value) <= _NUMBER_TOLERANCE * max(abs(number), 1) for value in stated)
 
 
+_NEGATED_YEARS = re.compile(
+    r"\b(?:nie wymaga(?:my| się|ją)?|nie jest wymagane|nie musi|bez wymogu|nie ma obowiązku)"
+    r"[^.!?;]{0,100}\bobrotow"
+)
+_NEGATED_MINIMIS = re.compile(
+    r"\b(?:nie (?:stanowi|jest|udziela|przewiduje|obejmuje|będzie|może)|bez|z wyłączeniem)"
+    r"[^.!?;]{0,65}\bde minimis\b|\bde minimis nie (?:jest|będzie|może)"
+)
+
+
+def _contradiction(fact: Fact, haystack: str) -> str | None:
+    if isinstance(fact, FiscalYearsFact):
+        negation = _NEGATED_YEARS
+    elif isinstance(fact, AidFact) and "de_minimis" in fact.basis:
+        negation = _NEGATED_MINIMIS
+    else:
+        return None
+    # The model sometimes starts the quote just after "nie wymaga się".
+    quote = normalize(fact.evidence)
+    for match in re.finditer(re.escape(quote), haystack):
+        context = haystack[max(0, match.start() - 120):match.end() + 40]
+        start = min(120, match.start())
+        if any(m.start() < start + len(quote) and m.end() > start for m in negation.finditer(context)):
+            return "negated_evidence"
+    return None
+
+
 def validate(extraction: CallExtraction, text: str) -> tuple[dict[str, Any], list[Rejection]]:
     """The facts worth keeping, as plain JSON with their provenance, and the rejected ones with a reason."""
     parts = [(segment, normalize(segment.text)) for segment in segments(text)]
@@ -123,6 +150,9 @@ def validate(extraction: CallExtraction, text: str) -> tuple[dict[str, Any], lis
             continue
         value = fact.model_dump()
         problem = _evidence_problem(fact.evidence, haystack) or _value_problem(fact, value, haystack)
+        if not problem and not any(normalize(fact.evidence) in body for _, body in parts):
+            problem = "evidence_outside_source"
+        problem = problem or _contradiction(fact, haystack)
         if problem:
             rejected.append({"field": name, "reason": problem, "fact": fact.model_dump()})
             continue
@@ -162,16 +192,28 @@ def _document_problem(fact: Fact, value: dict[str, Any], evidence: str) -> str |
         numbers = [value["min_eligible_cost"], value["max_eligible_cost"]]
     elif isinstance(fact, IntensityBySizeFact):
         numbers = [value[size] for size in ("micro", "small", "medium", "large")]
+    elif isinstance(fact, AidFact) and "de_minimis" in value["basis"]:
+        if "de minimis" not in normalize(evidence):
+            return "basis_not_in_quote"
     elif isinstance(fact, FiscalYearsFact):
+        if not re.search(r"\bobrotow", normalize(evidence)):
+            return "unit_not_in_quote"
         numbers = [value["min_closed_years"]]
     elif isinstance(fact, ConsortiumFact):
         numbers = [value["min_partners"]]
     elif isinstance(fact, RdFact):
         numbers = [value["min_trl"]]
     elif isinstance(fact, CompanyAgeFact):
-        # A text gives an age in months or in years
+        # "2 miesiące" cannot prove 24 months, even though 2 * 12 equals the prediction.
+        periods = re.findall(
+            r"\b(\d{1,3}|" + "|".join(_WORDS) + r")\s+(miesi\w*|lat\w*|rok\w*)\b", normalize(evidence)
+        )
+        stated_months = [
+            (int(value) if value.isdigit() else _WORDS[value]) * (1 if unit.startswith("miesi") else 12)
+            for value, unit in periods
+        ]
         for months in (value["min_months"], value["max_months"]):
-            if months is not None and not (_stated(months, stated) or _stated(months / 12, stated)):
+            if months is not None and months not in stated_months:
                 return "number_not_in_quote"
     elif isinstance(fact, PkdFact):
         quoted = {pkd_code(code) for code in re.findall(r"\d{2}(?:\.?\d{1,2})?(?:\.?\d)?(?:\.?[A-Z])?\b", evidence.upper())}
@@ -189,6 +231,8 @@ def _document_problem(fact: Fact, value: dict[str, Any], evidence: str) -> str |
 
 def _evidence_problem(evidence: str, haystack: str) -> str | None:
     quote = normalize(evidence)
+    if normalize(GAP) in quote:
+        return "evidence_crosses_gap"
     if len(quote) < MIN_EVIDENCE_CHARS:
         return "evidence_missing"
     if quote not in haystack:

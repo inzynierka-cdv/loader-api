@@ -8,6 +8,49 @@ Trzy rodzaje słów: **biznesowe** (dotacje), **nasze** (jak nazwaliśmy rzeczy 
 2. **loader** czyta te pliki i robi z nich dane: `bronze` → `silver` → `gold`.
 3. **backend-api** pyta loadera o oferty (`GET /offers`) i dopasowuje je do firmy.
 
+## Kto organizuje nabór i skąd Grantoo bierze dokumenty?
+
+Przy każdym naborze warto rozdzielić trzy pytania.
+
+| Pytanie | Przykład | Co zapisujemy |
+|---|---|---|
+| Z jakiego programu i działania pochodzi wsparcie? | FENG → priorytet 01 → działanie 01.01 Ścieżka SMART | program i działanie |
+| Kto prowadzi tę rundę? | NCBR, nabór dla konsorcjów `FENG.01.01-IP.01-004/26` | instytucję i oficjalny numer naboru |
+| Gdzie znaleźliśmy informacje? | Portal Funduszy Europejskich → artykuł NCBR na gov.pl → załączniki | źródło, adresy i wersje pobranych plików |
+
+**Finansowanie i programy.** UE oznacza Unię Europejską. W tym przykładzie wsparcie z funduszy UE trafia do firm przez program krajowy. Komisja Europejska (KE) prowadzi też nabory bezpośrednio na poziomie unijnym, np. w programie Horyzont Europa. W Grantoo takie ogłoszenia mogą przyjść przez źródło `sedia`.
+
+| Skrót programu | Pełna nazwa |
+|---|---|
+| FENG | Fundusze Europejskie dla Nowoczesnej Gospodarki |
+| FEPW | Fundusze Europejskie dla Polski Wschodniej |
+| FERS | Fundusze Europejskie dla Rozwoju Społecznego |
+| FEnIKS (kod FENX) | Fundusze Europejskie na Infrastrukturę, Klimat, Środowisko |
+| FERC | Fundusze Europejskie na Rozwój Cyfrowy |
+
+Są też programy regionalne. Np. FEDS to Fundusze Europejskie dla Dolnego Śląska. Zobacz [wykaz programów i naborów](https://funduszeeuropejskie.gov.pl/nabory-wnioskow/).
+
+**Instytucje.** W FENG Ministerstwo Funduszy i Polityki Regionalnej (MFiPR) zarządza programem. Instytucje pośredniczące (IP) odpowiadają za powierzone im zadania, w tym prowadzenie naborów. Należą do nich m.in. Polska Agencja Rozwoju Przedsiębiorczości (PARP), Narodowe Centrum Badań i Rozwoju (NCBR) i Bank Gospodarstwa Krajowego (BGK). Jedna instytucja może obsługiwać kilka programów, a jedno działanie może mieć rundy obsługiwane przez różne instytucje. Zobacz [opis struktury FENG](https://www.parp.gov.pl/storage/publications/pdf/Raport-koncowy_FENG_dokumenty_strategiczne-06_10_2025.pdf#page=173).
+
+**Wnioskodawca** składa wniosek. Po przyznaniu wsparcia staje się beneficjentem. Czasem beneficjent jest operatorem, który następnie udziela wsparcia firmom. Wtedy firma może być odbiorcą końcowym, choć sama nie składa wniosku w naborze operatora.
+
+**Źródła techniczne.** `feng` w konfiguracji ingesta oznacza konkretny kanał pobierania harmonogramów. Wpis z programu FENG może też przyjść z `portal` lub `xlsx`. Podobnie `gov.pl` to serwis wielu instytucji. Parser `govpl` może przeczytać artykuł NCBR pobrany jako `call_page`. Nie trzeba do tego uruchamiać źródła `govpl`.
+
+### Dwa znaczenia harmonogramu
+
+- **Harmonogram naborów** publikuje instytucja. Mówi firmie, kiedy ruszą konkursy.
+- **Harmonogram pobierania** ustalamy my. Mówi serwerowi, kiedy uruchomić ingest lub loader. Konfiguracja jest w `deploy/ingest/crontab` i `infra/main.tf`. Samo istnienie pliku z adresami niczego nie uruchamia.
+
+### Przykład z dokumentami SMART
+
+1. Ingest pobiera listę naborów. Po przetworzeniu listy loader podczas `refresh_marts` publikuje w GCS `control/call_page_targets.json`.
+2. Ingest uruchomiony dla `call_page` pobiera wskazane strony HTML. Na zapisanej stronie SMART portal podaje ten sam adres instytucji w kilku sekcjach.
+3. Kolejny `refresh_marts` dodaje [artykuł NCBR](https://www.gov.pl/web/ncbr/feng0101-ip01-00426-sciezka-smart-projekty-realizowane-w-konsorcjach) do tej samej listy tylko raz. Dopiero kolejny przebieg `call_page` pobierze artykuł.
+4. Gdy numer na obu stronach jest zgodny, loader może uzupełnić brakujące role dokumentów. Po `refresh_marts` bezpośrednie adresy regulaminu i kryteriów trafiają do `control/call_document_targets.json`.
+5. Ingest uruchomiony dla `call_document` pobiera pliki. Loader czyta PDF lub DOCX i przypisuje tekst do pierwotnego naboru. Dokumenty są dostępne dla ekstrakcji i po odświeżeniu dla aplikacji.
+
+Obie listy mają format `{"urls": [...]}`. To aktualny zestaw adresów. Wzór wniosku i instrukcja mogą być widoczne na stronie instytucji, ale pobieranie ich treści wymaga osobnego rozszerzenia.
+
 ## Słowa, które najłatwiej pomylić
 
 | Słowo | Znaczenie |

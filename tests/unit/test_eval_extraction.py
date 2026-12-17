@@ -6,6 +6,10 @@ import yaml
 
 from scripts.eval_extraction import (
     FIELDS,
+    GATED_FIELDS,
+    MIN_CASES,
+    gate,
+    main,
     LABELS,
     Report,
     flatten,
@@ -29,7 +33,7 @@ ROW = {
 def test_sets_are_scored_per_item_and_values_within_tolerance() -> None:
     report = Report()
     report.add(
-        {"sizes": ["micro", "small"], "amount_max": 500000, "support_form": "grant", "regions": None},
+        {"sizes": ["micro", "small"], "amount_max": 500000, "support_form": "grant", "regions": "absent"},
         {"sizes": ["micro", "large"], "amount_max": 502000, "support_form": None, "regions": ["country"]},
     )
     sizes, amount, form, regions = (report.scores[n] for n in ("sizes", "amount_max", "support_form", "regions"))
@@ -127,3 +131,35 @@ def test_typos_in_labels_are_refused_not_scored(tmp_path: Path) -> None:
     path.write_text(yaml.safe_dump({"call_number": "x", "expected": expected}), encoding="utf-8")
     with pytest.raises(ValueError, match="6 problems"):
         load(path)
+
+
+def test_unreviewed_is_not_verified_absence():
+    report = Report()
+    report.add({"sizes": None}, {"sizes": ["micro"], "pkd_guess": ["01.11.Z"]})
+    assert report.scores["sizes"].fp == report.scores["pkd_guess_division"].fp == 0
+    report.add({"sizes": "absent", "rd_required": "absent"}, {"sizes": ["micro"], "rd_required": False})
+    assert report.scores["sizes"].fp == report.scores["rd_required"].fp == 1
+
+
+def test_gate_requires_independent_cases_predictions_and_recall():
+    report = Report()
+    expected = dict.fromkeys(GATED_FIELDS, 1)
+    assert len(gate(report)) == len(GATED_FIELDS)
+    for _ in range(MIN_CASES - 1):
+        report.add(expected, expected)
+    assert gate(report)
+    report.add(expected, expected)
+    assert gate(report) == []
+    report.add(expected, {**expected, "min_closed_fiscal_years": None})
+    assert len(gate(report)) == 1 and "recall" in gate(report)[0]
+    report = Report()
+    report.add({"pkd_allowed": list(range(20))}, {"pkd_allowed": list(range(20))})
+    assert any("pkd_allowed insufficient" in failure for failure in gate(report))
+
+
+def test_unlabelled_sample_stops_before_database_or_model(tmp_path, monkeypatch):
+    labels = tmp_path / "empty.yaml"
+    labels.write_text("call_number: abc\nexpected: {sizes: null}")
+    monkeypatch.setattr("sys.argv", ["eval_extraction", "score", str(labels)])
+    with pytest.raises(SystemExit, match="No reviewed"):
+        main()

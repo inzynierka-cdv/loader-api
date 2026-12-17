@@ -1,18 +1,61 @@
 import csv
 import io
+import logging
 import re
+from collections import Counter
 from collections.abc import Iterator
 from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
 from zipfile import BadZipFile
 
+from lxml.etree import iterparse
 from openpyxl import load_workbook
+from openpyxl.packaging.relationship import get_dependents, get_rels_path
+from openpyxl.utils import get_column_letter
 from openpyxl.utils.exceptions import InvalidFileException
+from openpyxl.xml.constants import REL_NS, SHEET_MAIN_NS
 
+from app.core.cleaning import url as clean_url
 from app.core.contracts import Contract, ParserLayout
 from app.core.parsers.base import ParseError, Record
 from app.core.parsers.layouts import is_empty, match_layout
+
+logger = logging.getLogger(__name__)
+
+
+def _links(sheet: Any, column: int) -> dict[int, str]:
+    """Read-only openpyxl omits hyperlinks. Stream just the references in the mapped column."""
+    path = sheet._worksheet_path
+    archive = sheet.parent._archive
+    try:
+        relationships = get_dependents(archive, get_rels_path(path))
+    except KeyError:
+        return {}
+    targets = {
+        rel.Id: rel.Target for rel in relationships
+        if rel.Type.endswith("/hyperlink") and rel.TargetMode == "External"
+    }
+    if not targets:
+        return {}
+    single_cell = re.compile(get_column_letter(column + 1) + r"([1-9]\d*)")
+    result = {}
+    with archive.open(path) as xml:
+        for _, node in iterparse(xml, events=("end",), resolve_entities=False, no_network=True):
+            if node.tag == f"{{{SHEET_MAIN_NS}}}hyperlink":
+                ref = single_cell.fullmatch(node.get("ref", ""))
+                target = targets.get(node.get(f"{{{REL_NS}}}id"))
+                if ref and target:
+                    try:
+                        link = clean_url(target)
+                    except ValueError:
+                        link = None
+                    if link:
+                        result[int(ref[1])] = link
+            node.clear()
+            while node.getprevious() is not None:
+                del node.getparent()[0]
+    return result
 
 
 def _json_safe(value: Any) -> Any:
@@ -48,9 +91,11 @@ def parse_xlsx(contract: Contract, content: bytes, url: str | None = None) -> It
             if any(re.fullmatch(pattern, sheet.title) for pattern in spec.sheets_exclude):
                 continue
             found = None
+            nonempty = False
             header_row = 0
             rows = sheet.iter_rows(values_only=True)
             for number, row in enumerate(rows, start=1):
+                nonempty |= any(not is_empty(cell) for cell in row)
                 if number > spec.header_search_rows:
                     break
                 found = match_layout(list(row), spec.layouts)
@@ -58,13 +103,22 @@ def parse_xlsx(contract: Contract, content: bytes, url: str | None = None) -> It
                     header_row = number
                     break
             if not found:
+                if nonempty or any(not is_empty(cell) for row in rows for cell in row):
+                    logger.warning("Unknown XLSX header in %s sheet %r", contract.source, sheet.title)
                 continue
             matched_sheets += 1
             layout, positions = found
+            links = _links(sheet, positions["link"]) if "link" in positions else {}
+            counts = Counter(links.values())
             for number, row in enumerate(rows, start=header_row + 1):
                 record = _record(layout, positions, row)
                 if record is None:
                     continue
+                if target := links.get(number):
+                    # A shared project page (e.g. Innostart) cannot identify an individual round.
+                    record["_link_target"] = target
+                    if counts[target] == 1 and not clean_url(record.get("link")):
+                        record["_link_label"], record["link"] = record.get("link"), target
                 extra = {layout.sheet_column: sheet.title} if layout.sheet_column else {}
                 yield {
                     "_sheet": sheet.title,

@@ -17,6 +17,7 @@ from google.auth import exceptions as auth_exceptions
 from google.genai import errors, types
 
 from app.config import settings
+from app.extraction.compact import FIELDS, response_schema
 from app.extraction.schema import CallExtraction
 
 PROMPT_VERSION = "v6"
@@ -103,7 +104,7 @@ class Extractor(Protocol):
     @property
     def model(self) -> str: ...
 
-    def extract(self, text: str) -> ExtractionResult: ...
+    def extract(self, text: str, *, requested: tuple[str, ...] = FIELDS) -> ExtractionResult: ...
 
 
 # Network failures that survived the SDK's retries. Vertex requests go through requests or httpx2.
@@ -141,24 +142,26 @@ class GeminiExtractor:
     def model(self) -> str:
         return self._model
 
-    def _config(self) -> types.GenerateContentConfig:
+    def _config(self, requested: tuple[str, ...] = FIELDS) -> types.GenerateContentConfig:
         options: dict[str, Any] = {
             "system_instruction": SYSTEM_PROMPT,
             "response_mime_type": "application/json",
-            "response_schema": CallExtraction,
+            "response_schema": response_schema(requested),
             "max_output_tokens": MAX_OUTPUT_TOKENS,
         }
+        if requested != FIELDS:
+            options["system_instruction"] += "\nZwróć wyłącznie pola wskazane w schemacie odpowiedzi."
         if self._thinking_level:
             # Reading facts off a page needs little reasoning, and thinking tokens are billed as output
             options["thinking_config"] = types.ThinkingConfig(thinking_level=self._thinking_level.upper())
         return types.GenerateContentConfig(**options)
 
-    def extract(self, text: str) -> ExtractionResult:
+    def extract(self, text: str, *, requested: tuple[str, ...] = FIELDS) -> ExtractionResult:
         try:
             response = self._client.models.generate_content(
                 model=self._model,
                 contents=f"<tekst_naboru>\n{text}\n</tekst_naboru>",
-                config=self._config(),
+                config=self._config(requested),
             )
         except errors.ClientError as error:
             if error.code in (401, 403, 404):
@@ -187,11 +190,15 @@ class GeminiExtractor:
         finish = response.candidates[0].finish_reason
         if finish != types.FinishReason.STOP:
             return ExtractionResult("FAILED", error=f"finish_reason: {getattr(finish, 'name', finish)}", **tokens)
-        if isinstance(response.parsed, CallExtraction):
-            return ExtractionResult("SUCCESS", extraction=response.parsed, **tokens)
-        # The SDK drops a validation error silently and leaves parsed empty: validate again to say why
+        schema = response_schema(requested)
         try:
-            extraction = CallExtraction.model_validate_json(response.text or "")
+            # Required nullable fields distinguish an explicit null from a malformed partial answer.
+            parsed = response.parsed if isinstance(response.parsed, schema) else schema.model_validate_json(
+                response.text or ""
+            )
+            extraction = parsed if isinstance(parsed, CallExtraction) else CallExtraction.model_validate(
+                {**dict.fromkeys(FIELDS), **parsed.model_dump()}
+            )
         except pydantic.ValidationError as error:
             return ExtractionResult("FAILED", error=f"invalid_output: {error.error_count()} errors", **tokens)
         return ExtractionResult("SUCCESS", extraction=extraction, **tokens)

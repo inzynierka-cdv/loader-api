@@ -11,13 +11,13 @@
     python -m scripts.eval_extraction score tests/eval/gold_calls.yaml
 
 A label is the truth about the call, read from its listing, its page (`url`) and its rules (regulamin,
-kryteria), which bind when they disagree with the page; null means no document says. A fact the model could
+kryteria), which bind when they disagree with the page; null is unreviewed and absent means no source says. A fact the model could
 not see in its input then lowers its recall, never its precision. The fields from `selection_mode` on came
 with extraction v6; an older prompt simply never states them.
 
 The model is scored twice: on all its facts, and on those quoted from the regulamin or criteria only
 ('document'). These bind, so they have a gate: the backend lets them exclude a call only once their
-precision reaches DOCUMENT_GATE on the fields that exclude.
+precision and recall reach DOCUMENT_GATE on the fields that exclude.
 
 Fields that are sets (sizes, regions...) are scored per item: a call for micro and small firms predicted
 as micro only is one hit and one miss. Single values (amounts, percentages, flags) are hits when equal
@@ -42,8 +42,8 @@ from sqlalchemy import text
 
 from app.db.session import engine
 from app.config import settings
-from app.extraction.client import PROMPT_VERSION, GeminiExtractor
-from app.extraction.input import load_inputs as model_inputs
+from app.extraction import compact
+from app.extraction.input import load_inputs as model_inputs, segments
 from app.extraction.schema import (
     ActivityProfile,
     AidBasis,
@@ -165,7 +165,12 @@ LABELS = (
     Label("cost_types", "set", "rodzaje kosztów kwalifikowalnych", get_args(CostType)),
 )
 # Fields whose 'document' facts exclude a call, and the precision they need first (the plan's gate)
-GATED_FIELDS = ("sizes", "beneficiaries", "regions", "pkd_allowed", "pkd_excluded", "eligible_cost_min")
+GATED_FIELDS = (
+    "sizes", "beneficiaries", "regions", "pkd_allowed", "pkd_excluded", "eligible_cost_min", "eligible_cost_max",
+    "company_age_min_months", "company_age_max_months", "min_closed_fiscal_years", "aid_bases",
+)
+MIN_CASES = 5  # distinct calls, not items in one list of codes
+ABSENT = "absent"
 DOCUMENT_GATE = 0.95
 DOCUMENT = "document"
 _BY_NAME = {label.name: label for label in LABELS}
@@ -296,6 +301,8 @@ _SAMPLE_SQL = text(
 
 @dataclass
 class Score:
+    positives: int = 0
+    predictions: int = 0
     tp: int = 0
     fp: int = 0
     fn: int = 0
@@ -311,7 +318,7 @@ class Score:
     @property
     def f1(self) -> float | None:
         p, r = self.precision, self.recall
-        return 2 * p * r / (p + r) if p and r else None
+        return 2 * self.tp / (2 * self.tp + self.fp + self.fn) if p is not None and r is not None else None
 
 
 @dataclass
@@ -326,16 +333,25 @@ class Report:
 
     def add(self, expected: dict[str, Any], predicted: dict[str, Any]) -> None:
         self.calls += 1
+        expected = {key: None if value == ABSENT else value for key, value in expected.items() if value is not None}
         expected, predicted = _with_divisions(expected), _with_divisions(predicted)
         for name in SET_FIELDS:
+            if name not in expected:
+                continue
             want, got = _set(expected.get(name)), _set(predicted.get(name))
             score = self.scores[name]
+            score.positives += bool(want)
+            score.predictions += bool(got)
             score.tp += len(want & got)
             score.fp += len(got - want)
             score.fn += len(want - got)
         for name in VALUE_FIELDS:
+            if name not in expected:
+                continue
             want, got = expected.get(name), predicted.get(name)
             score = self.scores[name]
+            score.positives += want is not None
+            score.predictions += got is not None
             if got is not None and want is not None and _equal(want, got):
                 score.tp += 1
                 continue
@@ -358,6 +374,8 @@ def _set(value: Any) -> set[str]:
 
 
 def _with_divisions(record: dict[str, Any]) -> dict[str, Any]:
+    if "pkd_guess" not in record:
+        return record
     codes = _items(record.get("pkd_guess"))
     return {**record, DIVISION: sorted({str(code)[:2] for code in codes}) if codes else None}
 
@@ -376,9 +394,11 @@ def problems(record: dict[str, Any]) -> list[str]:
     found = [f"unknown field {name}" for name in expected if name not in _BY_NAME]
     for name, value in expected.items():
         label = _BY_NAME.get(name)
-        if label is None or value is None:
+        if label is None or value is None or value == ABSENT:
             continue
         if label.kind == "set":
+            if not _items(value):
+                found.append(f"{name}: use absent instead of an empty list")
             for item in _items(value):
                 if label.codes and item not in label.codes:
                     found.append(f"{name}: {item!r} is not one of the codes")
@@ -408,7 +428,7 @@ def _header(rows: list[dict[str, Any]], seed: str) -> str:
         "Jak etykietować:",
         "- Wpisz prawdę o naborze: z listingu, strony naboru (url) i regulaminu lub kryteriów. Przy sprzeczności",
         "  wiąże regulamin. Nie patrz na fakty pokazywane w aplikacji, żeby nie przenieść ich błędów do wzorca.",
-        "- null: żaden dokument tego nie mówi. Pustej listy nie wpisuj.",
+        "- null oznacza pole niesprawdzone. Wpisz absent po sprawdzeniu, jeśli źródła milczą.",
         "- true/false tylko wtedy, gdy dokument mówi to wprost.",
         "- Kwoty w pełnych jednostkach waluty naboru (500000, nie 500 tys.), procenty jako liczby (85).",
         '- Kody PKD w cudzysłowie: "62.01.Z".',
@@ -446,6 +466,8 @@ def write_inputs(rows: list[dict[str, Any]], out: TextIO) -> None:
     """The model input of each call, frozen, so a later score reads the same text."""
     for row in rows:
         record = {key: row[key] for key in ("call_number", "text_hash", "input_text")}
+        if "full_text" in row:
+            record["full_text"] = row["full_text"]
         out.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
@@ -458,11 +480,14 @@ def export(path: str, per_source: int, seed: str) -> None:
     for target in (labels, inputs):
         if target.exists():
             raise SystemExit(f"{target} exists: labels are never overwritten, choose another path")
-    with engine.connect() as conn:
+    with engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
         rows = [dict(row) for row in conn.execute(_SAMPLE_SQL, {"per_source": per_source, "seed": seed}).mappings()]
         # The model's input exactly as the extraction builds it, documents included
-        texts = {i.call_number: i for i in model_inputs(conn, [row["call_number"] for row in rows])}
+        numbers = [row["call_number"] for row in rows]
+        texts = {i.call_number: i for i in model_inputs(conn, numbers)}
+        full = {i.call_number: i.input_text for i in model_inputs(conn, numbers, full=True)}
     for row in rows:
+        row["full_text"] = full[row["call_number"]]
         row["input_text"], row["text_hash"] = texts[row["call_number"]].input_text, texts[row["call_number"]].text_hash
     labels.parent.mkdir(parents=True, exist_ok=True)
     with labels.open("x", encoding="utf-8", newline="\n") as out:
@@ -477,21 +502,39 @@ def load(path: str | Path) -> list[dict[str, Any]]:
     with open(path, encoding="utf-8") as handle:
         records = [record for record in yaml.safe_load_all(handle) if record]
     found = [f"{record.get('call_number')}: {problem}" for record in records for problem in problems(record)]
+    numbers = Counter(record.get("call_number") for record in records)
+    found.extend(f"missing or duplicate call_number: {n}" for n, count in numbers.items() if not n or count > 1)
     if found:
         raise ValueError(f"{len(found)} problems in {path}:\n" + "\n".join(found))
     return records
 
 
-def load_inputs(path: str | Path) -> dict[str, str]:
+def load_inputs(path: str | Path, *, full: bool = False) -> dict[str, str]:
     with open(inputs_path(path), encoding="utf-8") as handle:
         rows = [json.loads(line) for line in handle if line.strip()]
-    return {row["call_number"]: row["input_text"] for row in rows}
+    if full and any("full_text" not in row for row in rows):
+        print("No full sources for some calls. Using the frozen v6 excerpts for those.", file=sys.stderr)
+    return {row["call_number"]: row.get("full_text", row["input_text"]) if full else row["input_text"] for row in rows}
+
+
+def preview(path: str) -> None:
+    """Compare characters, not tokens. No database or Vertex calls."""
+    base = load_inputs(path)
+    plans = [compact.prepare(body) for body in load_inputs(path, full=True).values()]
+    unique = {plan.cache_key: plan for plan in plans if not plan.skip}
+    before = sum(map(len, base.values()))
+    after = sum(len(plan.text) for plan in plans)
+    sent = sum(len(plan.text) for plan in unique.values())
+    fields = Counter(name for plan in plans for name in plan.confirmed)
+    print(f"{len(plans)} calls, {sum(p.skip for p in plans)} skipped, {len(unique)} unique requests, rules: {dict(fields)}")
+    print(f"Input characters: v6 {before}, v7 {after}, after reuse {sent} ({1 - sent / max(1, before):.1%} fewer)")
+
 
 
 def check(path: str) -> None:
     records = load(path)
     counts = Counter(name for record in records for name, value in record["expected"].items() if value is not None)
-    print(f"{len(records)} calls, {sum(counts.values())} facts labelled, no problems")
+    print(f"{len(records)} calls, {sum(counts.values())} fields reviewed, no problems")
     for label in LABELS:
         print(f"  {label.name:<28}{counts[label.name]:4d}")
 
@@ -508,25 +551,43 @@ def baseline(records: list[dict[str, Any]]) -> Report:
     return report
 
 
-def model(records: list[dict[str, Any]], inputs: dict[str, str]) -> tuple[Report, Report]:
+def model(records: list[dict[str, Any]], inputs: dict[str, str], *, use_compact: bool = False) -> tuple[Report, Report]:
     """The model on all its facts, and on those quoted from a document only."""
+    from app.extraction.client import GeminiExtractor
+
     extractor = GeminiExtractor.from_settings()
     report, documents = Report(), Report()
+    answers = {}
     for record in records:
         input_text = inputs[record["call_number"]]
-        result = extractor.extract(input_text)
-        report.input_tokens += result.input_tokens or 0
-        report.output_tokens += result.output_tokens or 0
-        if result.extraction is None:
-            report.failed += 1
+        has_documents = len(segments(input_text)) > 1
+        plan = compact.prepare(input_text) if use_compact else None
+        if plan and plan.skip:
+            # Score silence as a miss for every positive label, even though no API request was made.
             report.add(record["expected"], {})
             documents.add(record["expected"], {})
             continue
-        kept, rejected = validate(result.extraction, input_text)
+        if plan and plan.cache_key in answers:
+            result = answers[plan.cache_key]
+        else:
+            result = extractor.extract(plan.text, requested=plan.requested) if plan else extractor.extract(input_text)
+            if plan and result.extraction is not None:
+                answers[plan.cache_key] = result
+            report.input_tokens += result.input_tokens or 0
+            report.output_tokens += result.output_tokens or 0
+        if result.extraction is None:
+            report.failed += 1
+            report.add(record["expected"], {})
+            if has_documents:
+                documents.failed += 1
+                documents.add(record["expected"], {})
+            continue
+        kept, rejected = plan.resolve(result.extraction) if plan else validate(result.extraction, input_text)
         report.facts_kept += len(kept)
         report.facts_rejected += len(rejected)
         report.add(record["expected"], flatten(kept))
-        documents.add(record["expected"], flatten(kept, only=DOCUMENT))
+        if has_documents:
+            documents.add(record["expected"], flatten(kept, only=DOCUMENT))
         bound = sum(1 for fact in kept.values() if fact.get("confidence") == DOCUMENT)
         print(
             f"  {record['call_number']}: {len(kept)} facts ({bound} from documents), {len(rejected)} rejected",
@@ -537,11 +598,15 @@ def model(records: list[dict[str, Any]], inputs: dict[str, str]) -> tuple[Report
 
 def gate(report: Report) -> list[str]:
     """Fields whose document facts are not yet precise enough to exclude a call."""
-    failing = []
+    failing = [f"{report.failed} failed extractions"] if report.failed else []
     for name in GATED_FIELDS:
-        precision = report.scores[name].precision
-        if precision is not None and precision < DOCUMENT_GATE:
-            failing.append(f"{name} {100 * precision:.0f}%")
+        score = report.scores[name]
+        if min(score.positives, score.predictions) < MIN_CASES:
+            failing.append(f"{name} insufficient data ({score.positives} positive, {score.predictions} predicted)")
+        elif score.precision is None or score.recall is None:
+            failing.append(f"{name} insufficient data")
+        elif score.precision < DOCUMENT_GATE or score.recall < DOCUMENT_GATE:
+            failing.append(f"{name} precision {score.precision:.1%}, recall {score.recall:.1%}")
     return failing
 
 
@@ -579,15 +644,20 @@ def main() -> None:
     sample.add_argument("path", help="the labels file, e.g. tests/eval/gold_calls.yaml")
     sample.add_argument("--per-source", type=int, default=5, help="calls per source; twice that with a document")
     sample.add_argument("--seed", default="gold-v1", help="another seed gives another sample")
+    commands.add_parser("preview", help="compare v6/v7 input lengths offline").add_argument("path")
     checking = commands.add_parser("check", help="check the labels for typos and count them (free)")
     checking.add_argument("path")
     score = commands.add_parser("score", help="score the regex rules and the model against the labels")
     score.add_argument("path")
+    score.add_argument("--compact", action="store_true", help="evaluate v7 with shorter input and targeted questions")
     score.add_argument("--baseline-only", action="store_true", help="skip the model (no cost)")
     score.add_argument("--price-in", type=float, default=PRICE_IN, help="USD per million input tokens")
     score.add_argument("--price-out", type=float, default=PRICE_OUT, help="USD per million output tokens")
     args = parser.parse_args()
 
+    if args.command == "preview":
+        preview(args.path)
+        return
     if args.command == "export":
         export(args.path, args.per_source, args.seed)
         return
@@ -595,21 +665,28 @@ def main() -> None:
         if args.command == "check":
             check(args.path)
             return
-        records = load(args.path)
+        records = [row for row in load(args.path) if any(v is not None for v in row["expected"].values())]
+        if not records:
+            raise ValueError("No reviewed fields. Fill in labels before scoring.")
     except ValueError as error:
         raise SystemExit(str(error)) from None
     reports = {"regex": baseline(records)}
     if not args.baseline_only:
-        everything, documents = model(records, load_inputs(args.path))
-        reports[f"{settings.llm_model} {PROMPT_VERSION}"] = everything
+        from app.extraction.client import PROMPT_VERSION
+
+        everything, documents = model(records, load_inputs(args.path, full=args.compact), use_compact=args.compact)
+        version = compact.VERSION if args.compact else PROMPT_VERSION
+        reports[f"{settings.llm_model} {version}"] = everything
         reports[DOCUMENT] = documents
     show(reports, args.price_in, args.price_out)
     if not args.baseline_only:
         failing = gate(reports[DOCUMENT])
         print(
-            f"\nDocument facts, gate {100 * DOCUMENT_GATE:.0f}% precision on {', '.join(GATED_FIELDS)}: "
+            f"\nDocument facts, gate {100 * DOCUMENT_GATE:.0f}% precision and recall, min {MIN_CASES} calls per field on {', '.join(GATED_FIELDS)}: "
             + ("passed" if not failing else f"not passed ({', '.join(failing)})")
         )
+        if failing:
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":
