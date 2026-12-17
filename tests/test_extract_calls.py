@@ -43,7 +43,7 @@ class FakeExtractor:
         self.outcomes = list(outcomes)
         self.texts: list[str] = []
 
-    def extract(self, text: str) -> ExtractionResult:
+    def extract(self, text: str, *, requested=None) -> ExtractionResult:
         self.texts.append(text)
         outcome = self.outcomes.pop(0) if len(self.outcomes) > 1 else self.outcomes[0]
         if isinstance(outcome, Exception):
@@ -149,6 +149,32 @@ class TestHandler:
 
         assert fake.texts == []
         assert result["succeeded"] == 0
+
+    def test_compact_reuses_identical_sources_and_restores_a_reverted_answer(self, committed_calls, monkeypatch):
+        from app.extraction.input import ExtractionInput, text_hash
+
+        monkeypatch.setattr(handler.settings, "extract_compact", True)
+        numbers = [committed_calls(), committed_calls()]
+        body = DESCRIPTION
+
+        def inputs(conn, only, *, full):
+            assert full
+            return [ExtractionInput(n, body, text_hash(body)) for n in only]
+
+        monkeypatch.setattr(handler, "load_inputs", inputs)
+        fake = FakeExtractor(SUCCESS)
+        result = handler.extract_calls(extractor=fake, only=numbers)
+        assert len(fake.texts) == 1 and result["reused"] == 1 and result["input_tokens"] == 1000
+        assert criteria(numbers[0]) == criteria(numbers[1])
+        before = criteria(numbers[0])
+        body = "Zmieniony regulamin"
+        handler.extract_calls(extractor=FakeExtractor(ExtractionResult("SUCCESS", extraction=answer())), only=numbers[:1])
+        assert criteria(numbers[0]) != before
+        body = DESCRIPTION
+        result = handler.extract_calls(extractor=fake, only=numbers[:1])
+        assert result["reused"] == 1 and result["input_tokens"] == 0
+        assert criteria(numbers[0]) == before
+        assert handler.extract_calls(extractor=fake, only=numbers)["succeeded"] == 0
 
     def test_a_new_listing_row_keeps_the_model_facts(self, committed_calls) -> None:
         number = committed_calls()

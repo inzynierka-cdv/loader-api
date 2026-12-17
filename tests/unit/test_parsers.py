@@ -178,3 +178,26 @@ class TestHtml:
     def test_page_without_matching_content(self) -> None:
         with pytest.raises(ParseError):
             parse_records(CONTRACTS["govpl"], b"<html><body><p>Strona w budowie</p></body></html>")
+
+
+def test_xlsx_reads_hidden_link_and_keeps_date_label():
+    records = parse_records(CONTRACTS["xlsx"], fixture_bytes("xlsx_regionalne.xlsx"))
+    row = next(r for r in records if r["_sheet"] == "Wielkopolskie" and r["_row"] == 2)
+    assert row["link"].startswith("https://funduszeue.wielkopolskie.pl/nabory/dzialanie-613-")
+    assert row["_link_label"].startswith("2026-09-04")
+
+
+def test_shared_hyperlink_is_retained_without_merging_rounds():
+    rows = parse_records(CONTRACTS["feng"], fixture_bytes("feng_paih.xlsx"))
+    repeated = [r for r in rows if r["_row"] in (11, 12)]
+    assert len(repeated) == 2
+    for row in repeated:
+        assert row["_link_target"] == "https://www.gov.pl/web/innostart"
+        assert row["link"] != row["_link_target"]
+
+
+def test_unknown_nonempty_sheet_is_reported(caplog):
+    content = workbook(("Changed", [["unknown header"]]), ("Empty", []))
+    with pytest.raises(ParseError):
+        parse_records(CONTRACTS["xlsx"], content)
+    assert "Changed" in caplog.text and "Empty" not in caplog.text

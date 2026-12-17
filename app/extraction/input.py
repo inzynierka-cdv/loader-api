@@ -136,15 +136,16 @@ def _header(document: Document) -> str:
     return f"=== {ROLE_LABELS[document.role]}: {title} ({document.url}) ==="
 
 
-def _body(document: Document) -> str:
+def _body(document: Document, full: bool) -> str:
     # A line of the document that looks like a header would split it wrongly
-    return re.sub(r"^===", "==", excerpt(document.text, CAPS[document.role]), flags=re.MULTILINE)
+    body = document.text if full else excerpt(document.text, CAPS[document.role])
+    return re.sub(r"^===", "==", body, flags=re.MULTILINE)
 
 
-def build_text(base: str, documents: Sequence[Document]) -> str:
+def build_text(base: str, documents: Sequence[Document], *, full: bool = False) -> str:
     parts = [base]
     for document in documents:
-        parts.append(f"\n{_header(document)}\n{_body(document)}")
+        parts.append(f"\n{_header(document)}\n{_body(document, full)}")
     return "\n".join(parts)
 
 
@@ -163,7 +164,7 @@ def text_hash(input_text: str) -> str:
     return hashlib.sha256(input_text.encode("utf-8")).hexdigest()
 
 
-def load_inputs(conn: Connection, only: Sequence[str] | None = None) -> list[ExtractionInput]:
+def load_inputs(conn: Connection, only: Sequence[str] | None = None, *, full: bool = False) -> list[ExtractionInput]:
     """Every open call's model input, documents included, by call number."""
     bases = conn.execute(_BASE_SQL, {"only": list(only) if only is not None else None}).all()
     documents: dict[str, list[Document]] = {}
@@ -177,6 +178,6 @@ def load_inputs(conn: Connection, only: Sequence[str] | None = None) -> list[Ext
         documents.setdefault(row.call_number, []).append(Document(row.role, row.url, row.title, row.text))
     inputs = []
     for row in bases:
-        body = build_text(row.input_text, documents.get(row.call_number, []))
+        body = build_text(row.input_text, documents.get(row.call_number, []), full=full)
         inputs.append(ExtractionInput(row.call_number, body, text_hash(body)))
     return inputs

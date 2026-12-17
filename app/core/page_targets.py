@@ -29,7 +29,7 @@ class TargetList:
 
 
 TARGET_LISTS = (
-    TargetList("call_page", "silver.v_call_page_target", "control/call_page_targets.json"),
+    TargetList("call_page", "silver.v_call_page_fetch_target", "control/call_page_targets.json"),
     TargetList("call_document", "silver.v_call_document_target", "control/call_document_targets.json"),
 )
 

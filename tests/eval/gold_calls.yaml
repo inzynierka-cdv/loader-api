@@ -3,7 +3,7 @@
 # Jak etykietować:
 # - Wpisz prawdę o naborze: z listingu, strony naboru (url) i regulaminu lub kryteriów. Przy sprzeczności
 #   wiąże regulamin. Nie patrz na fakty pokazywane w aplikacji, żeby nie przenieść ich błędów do wzorca.
-# - null: żaden dokument tego nie mówi. Pustej listy nie wpisuj.
+# - null oznacza pole niesprawdzone. Wpisz absent po sprawdzeniu, jeśli źródła milczą.
 # - true/false tylko wtedy, gdy dokument mówi to wprost.
 # - Kwoty w pełnych jednostkach waluty naboru (500000, nie 500 tys.), procenty jako liczby (85).
 # - Kody PKD w cudzysłowie: "62.01.Z".

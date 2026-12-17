@@ -103,6 +103,16 @@ docker compose exec -it loader python -m scripts.upload_to_landing landing/porta
 
 ## Call documents
 
+Migration 025 adds one intermediate page for portal calls. The list published for `call_page` now comes from
+`silver.v_call_page_fetch_target`. It includes HTTPS gov.pl articles linked in current document sections of
+numbered portal pages. After the portal page lands, run another mart refresh and page pull to fetch the article.
+Refresh again after ingestion to publish the PDF/DOCX targets. The proposed UTC schedules in deploy and infra include both page pulls.
+
+The original URL stays the call's page. A shared article or a conflicting listing number cannot supply files.
+For each missing role, exactly one article must have matching call numbers and suitable files. Direct files win.
+Inspect `silver.v_intermediate_page` to compare `call_code` and `article_code`. A null article code means the
+article is pending or the reader could not establish its number. See the [SMART example](docs/slownik.md).
+
 The regulamin and the criteria of a call are where the binding conditions are written. The loader reads them as the
 source `call_document` (migration 020):
 
@@ -136,6 +146,29 @@ because every run costs money. To try it locally, run `gcloud auth application-d
 docker compose exec -it loader python -m scripts.extract_calls --limit 5
 ```
 
+### Optional compact extraction
+
+Migration 026 is required even if `EXTRACT_COMPACT=false` (the default). Setting it to true selects v7 and a
+separate paid cache. Leave the switch off until the results have been evaluated. The following commands run offline.
+
+```bash
+python -m scripts.eval_extraction check tests/eval/gold_calls.yaml
+python -m scripts.eval_extraction preview tests/eval/gold_calls.yaml
+```
+
+The label file uses `null` for unreviewed fields and `absent` for verified absence. New exports include full
+source texts alongside v6 excerpts. Older exports use the frozen excerpts and print a warning in compact mode.
+After review, `python -m scripts.eval_extraction score <file.yaml> --compact` calls Vertex AI and costs money.
+An empty review stops before any database or model call. A failed gate exits with code 1.
+
+The compact planner checks the full documents for explicit conditions before selecting passages. Confirmed
+fields are omitted from the requested schema and merged back before replacing facts. Inspect `requested_fields`,
+`source_hash`, `output` (including `method=rule`) and `rejected` in `silver.call_extraction`. The v7 cache key
+includes the source hash, requested fields and selected text. Only identical successful requests can share a
+cached answer. `ops.runs.details` counts skipped public-only calls, reused results and fields confirmed by rules.
+
+### Default extraction
+
 From prompt v6 (migration 021) the model also reads the call's regulamin and criteria:
 
 - **Input.** `app/extraction/input.py` appends each document to the listing and page text, after a header line
@@ -163,9 +196,9 @@ From prompt v6 (migration 021) the model also reads the call's regulamin and cri
 - **Gold.**
   - Criteria from a document are hard (`gold.mart_criterion` carries `evidence` and `document_url`).
   - A source's own column still wins over a document. `ops.v_fact_conflicts` lists where the two disagree.
-  - The backend lets document facts exclude a call only with `DOCUMENT_FACTS_HARD=true`. Turn it on once
-    `python -m scripts.eval_extraction score` reports the gate passed: at least 95% precision on the fields that
-    exclude.
+  - Keep `DOCUMENT_FACTS_HARD=false` until the document report and matching on reviewed company–call pairs
+    have been checked. The initial evaluation threshold is 95% precision and recall with at least five positive
+    calls and five calls with predictions per gated field. This minimum alone cannot establish reliability.
   - The gold set is `tests/eval/gold_calls.yaml`: 42 open calls taken from production listings (17 of them
     with a regulamin or criteria in the model input), next to their frozen model input. It waits for its
     labels; `python -m scripts.eval_extraction check tests/eval/gold_calls.yaml` shows the progress.
