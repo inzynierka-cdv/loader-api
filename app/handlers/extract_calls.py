@@ -16,7 +16,7 @@ from app.extraction.client import (
     GeminiExtractor,
     TransientError,
 )
-from app.extraction import compact
+from app.extraction import chapters, compact
 from app.extraction.facts import apply_facts, facts_from
 from app.extraction.input import load_inputs
 from app.extraction.validate import validate
@@ -37,7 +37,13 @@ class Request:
 
     @property
     def version(self) -> str:
-        return compact.VERSION if self.plan else PROMPT_VERSION
+        return self.plan.version if self.plan else PROMPT_VERSION
+
+
+def _mode():
+    if settings.extract_chapters:
+        return chapters
+    return compact if settings.extract_compact else None
 
 
 # A previous success is current only if its facts are still applied. This also handles A -> B -> A.
@@ -60,14 +66,15 @@ def pending(
     conn: Connection, model: str, limit: int, only: Sequence[str] | None = None,
     *, skipped: list[str] | None = None,
 ) -> list[Request]:
-    version = compact.VERSION if settings.extract_compact else PROMPT_VERSION
+    mode = _mode()
+    version = mode.VERSION if mode else PROMPT_VERSION
     answered = {
         (row.call_number, row.text_hash)
         for row in conn.execute(_ANSWERED_SQL, {"model": model, "prompt_version": version})
     }
     waiting = []
-    for row in load_inputs(conn, only, full=settings.extract_compact):
-        plan = compact.prepare(row.input_text) if settings.extract_compact else None
+    for row in load_inputs(conn, only, full=mode is not None):
+        plan = mode.prepare(row.input_text) if mode else None
         if plan and plan.skip:
             if skipped is not None:
                 skipped.append(row.call_number)
@@ -136,7 +143,8 @@ def _run(conn: Connection, extractor: Extractor | None, limit: int, only: Sequen
     ).scalar_one()
     counts = {"succeeded": 0, "failed": 0, "postponed": 0, "facts_rejected": 0, "input_tokens": 0, "output_tokens": 0}
     model = extractor.model if extractor is not None else settings.llm_model
-    version = compact.VERSION if settings.extract_compact else PROMPT_VERSION
+    mode = _mode()
+    version = mode.VERSION if mode else PROMPT_VERSION
     details: dict[str, Any] = {"model": model, "prompt_version": version, "reused": 0, "rule_fields": 0, **counts}
     try:
         if extractor is None:
@@ -154,6 +162,8 @@ def _run(conn: Connection, extractor: Extractor | None, limit: int, only: Sequen
                 if cached:
                     details["reused"] += 1
                     result = ExtractionResult("SUCCESS", input_tokens=0, output_tokens=0)
+                elif isinstance(row.plan, chapters.Plan):
+                    result = extractor.extract(row.input_text, chapters=True)
                 elif row.plan:
                     result = extractor.extract(row.input_text, requested=row.plan.requested)
                 else:

@@ -156,6 +156,7 @@ def passages(body: str, cap: int, seen: set[str], known: set[str]) -> str:
 
 @dataclass(frozen=True)
 class Plan:
+    version = VERSION
     text: str
     source_hash: str
     confirmed: dict[str, Any]
@@ -170,7 +171,7 @@ class Plan:
     @property
     def cache_key(self) -> str:
         # A change outside the selected paragraphs also invalidates the answer.
-        return text_hash(json.dumps([VERSION, self.source_hash, self.requested, self.text], ensure_ascii=False))
+        return text_hash(json.dumps([self.version, self.source_hash, self.requested, self.text], ensure_ascii=False))
 
     def resolve(self, answer: CallExtraction) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         # Only the current source supplies confirmed facts. No carry-over from older documents.

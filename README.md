@@ -146,6 +146,14 @@ because every run costs money. To try it locally, run `gcloud auth application-d
 docker compose exec -it loader python -m scripts.extract_calls --limit 5
 ```
 
+### Optional chapter extraction
+
+Set `EXTRACT_CHAPTERS=true` to select `v8-chapters` (takes precedence over `EXTRACT_COMPACT`).
+It requires migration 026 and a separate cache. Running extraction with Vertex AI costs money.
+Preview a local file without Vertex AI or a database connection with
+`python -m scripts.preview_chapters tests/fixtures/documents/regulamin.pdf --text`.
+See [section selection, evidence and evaluation](docs/rozdzialy.md).
+
 ### Optional compact extraction
 
 Migration 026 is required even if `EXTRACT_COMPACT=false` (the default). Setting it to true selects v7 and a

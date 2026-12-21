@@ -17,6 +17,7 @@ from google.auth import exceptions as auth_exceptions
 from google.genai import errors, types
 
 from app.config import settings
+from app.extraction.chapters import Answer as ChapterAnswer
 from app.extraction.compact import FIELDS, response_schema
 from app.extraction.schema import CallExtraction
 
@@ -83,6 +84,16 @@ Zasady:
 """
 
 
+CHAPTER_PROMPT = """
+W tym trybie otrzymujesz całe sekcje dokumentów oznaczone początkowym numerem wiersza.
+Sprawdź zakres nagłówka, podpunkty, definicje, odesłania i wyjątki we wszystkich dokumentach.
+Nie uogólniaj wymagań dla pojedynczej grupy na wszystkich wnioskodawców.
+Cytuj dosłownie w obrębie jednej sekcji, bez znacznika wiersza i bez spisu treści.
+Gdy brakuje kontekstu, warunki są sprzeczne albo zależą od grupy, której schemat nie rozróżnia,
+ustaw pole na null i dodaj jego nazwę do uncertain_fields. Dla braku takich pól zwróć pustą listę.
+"""
+
+
 class TransientError(Exception):
     """No answer this time: rate limit, overload, network, a request the API refused. The call stays pending."""
 
@@ -104,7 +115,9 @@ class Extractor(Protocol):
     @property
     def model(self) -> str: ...
 
-    def extract(self, text: str, *, requested: tuple[str, ...] = FIELDS) -> ExtractionResult: ...
+    def extract(
+        self, text: str, *, requested: tuple[str, ...] = FIELDS, chapters: bool = False
+    ) -> ExtractionResult: ...
 
 
 # Network failures that survived the SDK's retries. Vertex requests go through requests or httpx2.
@@ -142,11 +155,11 @@ class GeminiExtractor:
     def model(self) -> str:
         return self._model
 
-    def _config(self, requested: tuple[str, ...] = FIELDS) -> types.GenerateContentConfig:
+    def _config(self, requested: tuple[str, ...] = FIELDS, *, chapters: bool = False) -> types.GenerateContentConfig:
         options: dict[str, Any] = {
-            "system_instruction": SYSTEM_PROMPT,
+            "system_instruction": SYSTEM_PROMPT + (CHAPTER_PROMPT if chapters else ""),
             "response_mime_type": "application/json",
-            "response_schema": response_schema(requested),
+            "response_schema": ChapterAnswer if chapters else response_schema(requested),
             "max_output_tokens": MAX_OUTPUT_TOKENS,
         }
         if requested != FIELDS:
@@ -156,12 +169,14 @@ class GeminiExtractor:
             options["thinking_config"] = types.ThinkingConfig(thinking_level=self._thinking_level.upper())
         return types.GenerateContentConfig(**options)
 
-    def extract(self, text: str, *, requested: tuple[str, ...] = FIELDS) -> ExtractionResult:
+    def extract(
+        self, text: str, *, requested: tuple[str, ...] = FIELDS, chapters: bool = False
+    ) -> ExtractionResult:
         try:
             response = self._client.models.generate_content(
                 model=self._model,
                 contents=f"<tekst_naboru>\n{text}\n</tekst_naboru>",
-                config=self._config(requested),
+                config=self._config(requested, chapters=chapters),
             )
         except errors.ClientError as error:
             if error.code in (401, 403, 404):
@@ -190,7 +205,7 @@ class GeminiExtractor:
         finish = response.candidates[0].finish_reason
         if finish != types.FinishReason.STOP:
             return ExtractionResult("FAILED", error=f"finish_reason: {getattr(finish, 'name', finish)}", **tokens)
-        schema = response_schema(requested)
+        schema = ChapterAnswer if chapters else response_schema(requested)
         try:
             # Required nullable fields distinguish an explicit null from a malformed partial answer.
             parsed = response.parsed if isinstance(response.parsed, schema) else schema.model_validate_json(

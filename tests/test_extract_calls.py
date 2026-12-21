@@ -43,7 +43,7 @@ class FakeExtractor:
         self.outcomes = list(outcomes)
         self.texts: list[str] = []
 
-    def extract(self, text: str, *, requested=None) -> ExtractionResult:
+    def extract(self, text: str, *, requested=None, chapters=False) -> ExtractionResult:
         self.texts.append(text)
         outcome = self.outcomes.pop(0) if len(self.outcomes) > 1 else self.outcomes[0]
         if isinstance(outcome, Exception):
@@ -117,6 +117,28 @@ def extractions(number: str) -> list:
 
 
 class TestHandler:
+    def test_chapter_facts_keep_the_section_but_stay_soft(self, committed_calls, monkeypatch):
+        from app.extraction.chapters import Answer, VERSION
+        from app.extraction.input import Document, ExtractionInput, build_text, text_hash
+
+        number = committed_calls()
+        quote = "Minimalny wkład własny wynosi 15%."
+        body = build_text(DESCRIPTION, [Document("regulation", "https://example.test/a.pdf",
+                                                "R", "§ 4 Finansowanie\n" + quote)], full=True)
+        monkeypatch.setattr(handler.settings, "extract_chapters", True)
+        monkeypatch.setattr(handler, "load_inputs", lambda *a, **kw: [ExtractionInput(number, body, text_hash(body))])
+        response = Answer(**answer(own_contribution={"min_percent": 15, "evidence": quote}).model_dump(),
+                          uncertain_fields=["fiscal_years"])
+        fake = FakeExtractor(ExtractionResult("SUCCESS", extraction=response))
+        result = handler.extract_calls(extractor=fake, only=[number])
+        assert result["prompt_version"] == VERSION and len(fake.texts) == 1
+        [(status, output, rejected, error)] = extractions(number)
+        assert status == "SUCCESS" and error is None
+        assert output["own_contribution"]["section"] == "§ 4 Finansowanie"
+        assert rejected[0]["reason"] == "uncertain_context"
+        assert ("OWN_CONTRIBUTION", "gte", None, 15, None, "soft", "llm") in criteria(number)
+        assert handler.extract_calls(extractor=fake, only=[number])["succeeded"] == 0
+
     def test_facts_with_a_quote_land_in_silver_as_soft_llm_criteria(self, committed_calls) -> None:
         number = committed_calls()
         fake = FakeExtractor(SUCCESS)
