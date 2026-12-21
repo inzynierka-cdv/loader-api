@@ -99,7 +99,7 @@ def facts_from(output: dict[str, Any]) -> Facts:
     # As in 010: the highest aid intensity fixes the lowest own contribution when the text gives none
     if contribution := output.get("own_contribution"):
         add("OWN_CONTRIBUTION", "gte", contribution, value_num=contribution["min_percent"])
-    elif intensity and intensity["max_percent"] is not None:
+    elif intensity and intensity["max_percent"] is not None and intensity.get("method") != "chapters":
         add("OWN_CONTRIBUTION", "gte", intensity, value_num=100 - intensity["max_percent"])
 
     if form := output.get("support_form"):

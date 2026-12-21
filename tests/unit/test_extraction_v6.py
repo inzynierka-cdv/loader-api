@@ -272,3 +272,33 @@ class TestFacts:
             Tagged("EQUIPMENT", DOCUMENT, "cytat", REGULATION), Tagged("SOFTWARE", DOCUMENT, "cytat", REGULATION)
         ]
         assert facts.areas == [Tagged(("powiat leski", "county"), "llm", "x", None)]
+
+
+@pytest.mark.parametrize(("field", "payload", "sentence", "quote"), [
+    ("fiscal_years", {"min_closed_years": 3},
+     "Nie wymaga się trzech zamkniętych lat obrotowych.", "trzech zamkniętych lat obrotowych"),
+    ("aid", {"basis": ["de_minimis"]},
+     "Wsparcie w ramach naboru nie stanowi pomocy de minimis.", "pomocy de minimis"),
+])
+def test_negation_cannot_be_cut_off_the_quote(field, payload, sentence, quote):
+    body = build_text(BASE, [Document("regulation", REGULATION, None, sentence)])
+    for evidence in (sentence, quote):
+        kept, rejected = validate(extraction(**{field: {**payload, "evidence": evidence}}), body)
+        assert not kept and rejected[0]["reason"] == "negated_evidence"
+
+
+def test_company_age_checks_the_unit_before_granting_document_confidence():
+    quote = "Wnioskodawca działa od co najmniej 2 miesięcy."
+    body = build_text(BASE, [Document("regulation", REGULATION, None, quote)])
+    fact = {"min_months": 24, "max_months": None, "evidence": quote}
+    kept, _ = validate(extraction(company_age=fact), body)
+    assert kept["company_age"]["confidence"] == "llm"
+    kept, _ = validate(extraction(company_age={**fact, "min_months": 2}), body)
+    assert kept["company_age"]["confidence"] == DOCUMENT
+
+
+def test_a_quote_may_not_join_two_selected_passages():
+    quote = f"Wnioskodawca {GAP} wyłącznie MŚP."
+    body = build_text(BASE, [Document("regulation", REGULATION, None, quote)])
+    kept, rejected = validate(extraction(sizes={"values": ["micro"], "evidence": quote}), body)
+    assert not kept and rejected[0]["reason"] == "evidence_crosses_gap"

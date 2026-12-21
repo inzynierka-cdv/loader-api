@@ -1,6 +1,6 @@
 """The reader of www.gov.pl call pages (app/core/parsers/sites/govpl.py).
 
-The pages in tests/fixtures/pages/govpl/ were saved from the portal in December 2026, whole, all of NFOŚiGW:
+The NCBR example is synthetic. The NFOŚiGW pages were saved from the portal in December 2026:
 * fenx0101-niekonkurencyjny: FENX.01.01-IW.01-001/26, non-competitive, the window in the FE announcement's sentences;
 * fenx0204-renaturyzacja: FENX.02.04-IW.01-006/26, sections as bold "name: value" lines;
 * gospodarka-wodno-sciekowa: a priority programme of NFOŚiGW's own, no call number, a list of materials;
@@ -26,6 +26,21 @@ def read(name: str, url: str | None = None) -> dict[str, Any]:
 
 def facts(record: dict[str, Any]) -> dict[str, str]:
     return {fact["field"]: fact["value"] for fact in record["facts"] if fact["ordinal"] == 1}
+
+
+def test_smart_portal_links_lead_to_one_article_with_the_same_call_number() -> None:
+    [portal] = parse_records(
+        CONTRACTS["call_page"], fixture_bytes("pages/funduszeunijne/smart-konsorcja.html"),
+        "https://www.funduszeunijne.gov.pl/nabory/smart/",
+    )
+    [article] = {d["url"] for d in portal["documents"]}
+    ncbr = read("ncbr-smart-example", url=article)
+    assert facts(ncbr)["call_code"] == facts(portal)["call_code"] == "FENG.01.01-IP.01-004/26"
+    assert [(d["url"], d["file_type"]) for d in ncbr["documents"]] == [
+        ("https://www.gov.pl/attachment/regulation", "pdf"),
+        ("https://www.gov.pl/attachment/criteria", "pdf"),
+        ("https://www.gov.pl/attachment/form", "docx"),
+    ]
 
 
 def test_a_page_on_the_portal_gets_its_reader_and_the_same_text() -> None:

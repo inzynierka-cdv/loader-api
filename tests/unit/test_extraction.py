@@ -267,6 +267,15 @@ class TestGeminiExtractor:
         assert config.thinking_config.thinking_level == types.ThinkingLevel.LOW
         assert "Wyciągasz fakty" in config.system_instruction
 
+    def test_partial_schema_validates_before_missing_fields_are_filled(self):
+        fake = client(response(text='{"cost_types": null}'))
+        result = GeminiExtractor(fake, "m").extract("tekst", requested=("cost_types",))
+        assert result.status == "SUCCESS" and result.extraction == extraction()
+        assert list(fake.models.kwargs["config"].response_schema.model_fields) == ["cost_types"]
+        for malformed in ('{}', '{"cost_types": null, "company_age": null}'):
+            fake = client(response(text=malformed))
+            assert GeminiExtractor(fake, "m").extract("tekst", requested=("cost_types",)).status == "FAILED"
+
     def test_without_a_thinking_level_no_thinking_setting_is_sent(self) -> None:
         fake = client(response(extraction()))
         GeminiExtractor(fake, "m").extract("t")

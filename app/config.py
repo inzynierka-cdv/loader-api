@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # Facts read from call texts by Gemini on Vertex AI (`{"cmd": "extract_calls"}`). Off by default: every
     # run costs money and needs Vertex AI credentials (ADC), which the emulator setup does not have.
     extract_enabled: bool = False
+    extract_compact: bool = False
+    extract_chapters: bool = False  # whole sections take precedence over compact
     # A model enabled in the project (Vertex AI Model Garden)
     llm_model: str = "gemini-3.8-flash"
     # minimal | low | medium | high; empty sends no thinking setting, for a model that does not take one
