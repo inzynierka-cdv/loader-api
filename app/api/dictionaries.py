@@ -1,6 +1,7 @@
 """Reference data for the business layers (migration 023): TERYT units for a place picker, the regional aid a place
 allows, the national smart specialisations and the cost types. Read here, never from the database directly."""
 
+import re
 from datetime import date
 from typing import Annotated, Literal
 
@@ -72,14 +73,14 @@ def search_teryt(
 ) -> list[dict]:
     rows = db.execute(
         text(
-            f"{_UNIT} WHERE lower(name) LIKE lower(:q) || '%' "
+            f"{_UNIT} WHERE {_fold('name')} LIKE {_fold(':q')} || '%' "
             "AND (CAST(:levels AS text[]) IS NULL OR level = ANY (CAST(:levels AS text[]))) "
             "AND (CAST(:voivodeship AS text) IS NULL OR voivodeship = lower(CAST(:voivodeship AS text))) "
-            "ORDER BY lower(name) = lower(:q) DESC, "
+            f"ORDER BY {_fold('name')} = {_fold(':q')} DESC, "
             "array_position(ARRAY['voivodeship', 'county', 'municipality', 'part'], level), name, code "
             "LIMIT :limit"
         ),
-        {"q": _like(q), "levels": level, "voivodeship": voivodeship, "limit": limit},
+        {"q": _like(_bare_name(q)), "levels": level, "voivodeship": voivodeship, "limit": limit},
     ).mappings()
     return [dict(row) for row in rows]
 
@@ -132,6 +133,23 @@ def specialisations(db: Annotated[Session, Depends(get_db)]) -> list[dict]:
 def cost_types(db: Annotated[Session, Depends(get_db)]) -> list[dict]:
     rows = db.execute(text("SELECT code, name FROM silver.cost_type ORDER BY code")).mappings()
     return [dict(row) for row in rows]
+
+
+_PL = "ąćęłńóśźż"
+_ASCII = "acelnoszz"
+
+
+def _fold(expression: str) -> str:
+    """SQL: lower case without Polish diacritics, so 'Krakow' finds Kraków (people type without them)."""
+    return f"translate(lower({expression}), '{_PL}', '{_ASCII}')"
+
+
+_KIND_PREFIX = re.compile(r"^(?:gmina|gm\.|miasto|m\.)\s+(?=\S)", re.IGNORECASE)
+
+
+def _bare_name(value: str) -> str:
+    """'Gmina Kraków' is typed as often as 'Kraków'; the register's names do not carry the kind."""
+    return _KIND_PREFIX.sub("", value.strip())
 
 
 def _like(value: str) -> str:

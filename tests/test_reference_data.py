@@ -214,6 +214,15 @@ class TestApi:
         assert (exact["code"], exact["county"]) == ("1001042", "bełchatowski")
         assert search_teryt(conn, q="100%", level=None, voivodeship=None, limit=10) == []
 
+    def test_the_picker_forgives_how_people_type(self, conn: Connection, terc) -> None:
+        def names(q: str) -> list[str]:
+            return [u["name"] for u in search_teryt(conn, q=q, level=["municipality"], voivodeship=None, limit=10)]
+
+        # No diacritics, a leading "gmina", upper case: all find the same unit as the exact spelling
+        assert names("kleszczow") == names("Kleszczów") == names("Gmina Kleszczów") == names("KLESZCZÓW")
+        assert names("kleszczow") == ["Kleszczów"]
+        assert names("gmina") == []  # the bare word is matched as a name prefix, not stripped as a kind
+
     def test_a_gmina_with_its_regions_and_aid(self, conn: Connection, terc) -> None:
         detail = get_teryt("1001042", conn, on=date(2026, 6, 1))
         assert (detail["nuts3"], detail["nuts2"]) == ("PL713", "PL71")
