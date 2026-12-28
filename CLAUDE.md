@@ -24,6 +24,8 @@ Poza zakresem tego repo: `web` (frontend), `api` (backend aplikacji, podpisane U
 
 Dokumentacja w `docs/`: `docs/slownik.md` (słownik pojęć), `docs/synteza-zrodla-i-model.md` (analiza źródeł i docelowy model danych), `docs/plan-pobieranie-parsery-llm.md` (aktualny plan prac). `AGENTS.md` to kopia 1:1 tego pliku, więc oba zmienia się razem.
 
+Przy pracy nad tożsamością naborów, migracją Silver lub zmianą zakresu ekstrakcji AI zacznij od [planu refaktoru Silver](docs/plan-refaktor-silver.md) i sprawdź ostatni wpis w dzienniku.
+
 ## Stan obecny
 
 Działa cały potok od pliku w `landing/` do `gold` dla kilku źródeł (`contracts/*.yaml`: `parp_calls`, `portal`, `xlsx`, `feng`, `sedia`, `ted`, `bzp`, `govpl`, `call_page`, `call_document`, `corrections`, `teryt`; formaty JSON, XLSX, CSV, HTML, PDF i DOCX, parsery w `app/core/parsers/`). Są marty (`sql/marts/*.sql`, odświeżane komendą `refresh_marts`, status `PUBLISHED`), `ops.rejected_rows`, `ops.runs` i API odczytu `GET /offers`, z którego korzysta `backend-api`. Loader działa na GCP (`vm-loader`, zob. „Wdrożenie”). Różnice względem sekcji „Architektura docelowa” są w „TODO”.
