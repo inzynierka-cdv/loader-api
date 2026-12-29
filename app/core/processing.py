@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -118,16 +119,32 @@ def _build_row(spec: TableSpec, document: Row, item: Any, file_id: int, result: 
     return row
 
 
+@dataclass
+class BuiltRow:
+    """A cleaned row next to the record it came from, before rows with the same key are collapsed."""
+
+    position: int
+    item: Any
+    row: Row
+
+
+def build_every_row(spec: TableSpec, document: Row, file_id: int, result: TableRows) -> Iterator[BuiltRow]:
+    """Each accepted row of the document, repeated keys included; rejected ones go to `result.rejected`."""
+    if spec.only_if and _resolve(spec.only_if, document, None) in (None, ""):
+        return
+    for position, item in enumerate(_values(spec.from_path, document), start=1):
+        row = _build_row(spec, document, item, file_id, result)
+        if isinstance(row, str):
+            result.rejected.append(Rejection(position, row, item))
+        else:
+            yield BuiltRow(position, item, row)
+
+
 def build_table(spec: TableSpec, document: Row, file_id: int) -> TableRows:
     result = TableRows()
-    if spec.only_if and _resolve(spec.only_if, document, None) in (None, ""):
-        return result
     kept: dict[tuple, int] = {}
-    for position, item in enumerate(_values(spec.from_path, document), start=1):
-        built = _build_row(spec, document, item, file_id, result)
-        if isinstance(built, str):
-            result.rejected.append(Rejection(position, built, item))
-            continue
+    for entry in build_every_row(spec, document, file_id, result):
+        built = entry.row
         if spec.dedup_in_file and spec.key:
             key = tuple(built.get(column) for column in spec.key)
             if key in kept:
