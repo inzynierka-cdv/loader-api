@@ -41,6 +41,8 @@ core:
   - table: silver.call
     from: "$.records[*]"
     key: [call_number]
+    # external_id is the grant project's number, shared by all its rounds
+    identity: { id: call_code, block: [institution_name, measure, external_id] }
     event_time: last_seen_at
     map:
       external_id: "@.external_id"

@@ -42,6 +42,22 @@ class Check(StrictModel):
         return self
 
 
+class Identity(StrictModel):
+    """How to tell which listing a record of silver.call continues (app/core/call_identity.py)."""
+
+    # The source's own id of the call: a column, or a path into the record (`@.reference`). Two different ids are two
+    # calls. Leave out what only looks like one: a measure's number or the id of a parent topic
+    id: str | None = None
+    # Columns that do not change over a call's life; records are compared only where all of them agree
+    block: list[str] = []
+
+    @model_validator(mode="after")
+    def names_something(self) -> "Identity":
+        if self.id is None and not self.block:
+            raise ValueError("identity needs an id or a block")
+        return self
+
+
 class TableSpec(StrictModel):
     table: str
     from_path: str = Field(alias="from")
@@ -56,6 +72,7 @@ class TableSpec(StrictModel):
     event_time: str | None = None
     scope: list[str] = []
     scd2: Scd2 | None = None
+    identity: Identity | None = None
     constants: dict[str, Any] = {}
     value_maps: dict[str, ValueMap] = {}
     row_hash_exclude: list[str] | None = None
@@ -232,6 +249,14 @@ def _check_spec(spec: TableSpec) -> None:
             if name not in columns:
                 raise ValueError(f"{spec.table}: derive {column}: when {name} is not a column of the table spec")
     _check_event_time(spec, columns)
+    if spec.identity is not None:
+        named = [*spec.identity.block, *([spec.identity.id] if spec.identity.id else [])]
+        for column in named:
+            # A scratch column is gone from the row that is stored, so a stored listing could not be compared by it
+            if not column.startswith("@.") and (column not in columns or column in spec.scratch):
+                raise ValueError(f"{spec.table}: identity {column} is not a stored column of the table spec")
+        if any(column.startswith("@.") for column in spec.identity.block):
+            raise ValueError(f"{spec.table}: identity.block takes columns, not paths")
 
 
 def _check_event_time(spec: TableSpec, columns: set[str]) -> None:

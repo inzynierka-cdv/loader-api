@@ -20,6 +20,8 @@ core:
   - table: silver.call
     from: "$.records[*]"
     key: [call_number]
+    # The slug of the call's page
+    identity: { id: external_id }
     event_time: last_seen_at
     map:
       title: "@.title"

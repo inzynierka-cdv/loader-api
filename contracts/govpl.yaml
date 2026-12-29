@@ -33,6 +33,8 @@ core:
   - table: silver.call
     from: "$.records[*]"
     key: [call_number]
+    # The reference code is often filled in later, so it cannot be in the block
+    identity: { id: call_code, block: [institution_name, measure, region] }
     event_time: last_seen_at
     map:
       external_id: ["@.reference_code", "@.priority_number"]

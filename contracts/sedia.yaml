@@ -9,6 +9,8 @@ core:
   - table: silver.call
     from: "$.records[*]"
     key: [call_number]
+    # metadata.identifier is the topic's: cascade calls of one parent topic share it
+    identity: { id: "@.reference", block: [external_id] }
     event_time: last_seen_at
     map:
       external_id: "@.metadata.identifier[0]"

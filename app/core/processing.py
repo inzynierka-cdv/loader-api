@@ -9,6 +9,7 @@ from typing import Any
 from jsonpath_ng.ext import parse
 from sqlalchemy import Connection, text
 
+from app.core.call_identity import Observation, Subject
 from app.core.cleaning import CleanError, apply_steps, derive_value
 from app.core.contracts import Contract, TableSpec
 from app.core.db_load import insert_rejected, load_raw
@@ -138,6 +139,19 @@ def build_every_row(spec: TableSpec, document: Row, file_id: int, result: TableR
             result.rejected.append(Rejection(position, row, item))
         else:
             yield BuiltRow(position, item, row)
+
+
+def subject_of(spec: TableSpec, entry: BuiltRow, observation: Observation) -> Subject:
+    """What the record says about its identity, by the contract's `identity`."""
+    identity = spec.identity
+    if identity is None:
+        raise ValueError(f"{spec.table} has no identity in its contract")
+    identifier = None
+    if identity.id is not None:
+        path = identity.id
+        identifier = _resolve_one(path, {}, entry.item) if path.startswith("@") else entry.row.get(path)
+    block = tuple(None if entry.row.get(c) is None else str(entry.row[c]).casefold() for c in identity.block)
+    return Subject(observation, None if identifier in (None, "") else str(identifier), block)
 
 
 def build_table(spec: TableSpec, document: Row, file_id: int) -> TableRows:

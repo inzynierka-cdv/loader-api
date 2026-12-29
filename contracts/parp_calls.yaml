@@ -6,6 +6,7 @@ accept_manifest_versions: [1]
 core:
   - table: silver.call
     key: [call_number]
+    identity: { id: call_number }
     event_time: last_seen_at
     from: "$"
     map:

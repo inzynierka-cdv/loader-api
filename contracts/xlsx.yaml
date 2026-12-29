@@ -40,6 +40,8 @@ core:
   - table: silver.call
     from: "$.records[*]"
     key: [call_number]
+    # The measure's number is not the call's: several calls run under one measure
+    identity: { id: call_code, block: [program, measure, institution_name, region] }
     event_time: last_seen_at
     map:
       external_id: "@.measure_number"
